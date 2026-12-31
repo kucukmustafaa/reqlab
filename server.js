@@ -87,6 +87,26 @@ export function createApp() {
     return parsed.toString();
   }
 
+  function logSecurityEvent(securityType, req, details = {}) {
+    if (process.env.NODE_ENV === 'test') return;
+    const ip = String(req?.headers?.['x-forwarded-for'] || req?.ip || 'unknown').split(',')[0].trim();
+    const severity = securityType === 'DEMO_EGRESS_BLOCKED' ? 'NOTICE' : 'WARNING';
+    console.log(
+      JSON.stringify({
+        severity,
+        event: 'SECURITY_EVENT',
+        securityType,
+        service: 'veridian',
+        ip,
+        method: req?.method || '',
+        path: req?.path || '',
+        userAgent: String(req?.headers?.['user-agent'] || '').slice(0, 160),
+        ...details,
+        timestamp: new Date().toISOString(),
+      })
+    );
+  }
+
   // Verify Firebase ID Token middleware for authenticated backend routes
   async function requireAuth(req, res, next) {
     if (!adminAuth) {
@@ -95,6 +115,7 @@ export function createApp() {
     const header = req.headers.authorization || '';
     const match = header.match(/^Bearer\s+(.+)$/i);
     if (!match) {
+      logSecurityEvent('AUTH_TOKEN_MISSING', req, { reason: 'Missing Authorization Bearer header' });
       return res.status(401).json({ error: 'Missing Authorization Bearer token' });
     }
     try {
@@ -102,7 +123,8 @@ export function createApp() {
       req.uid = decoded.uid;
       req.userEmail = decoded.email || null;
       return next();
-    } catch (err) {
+    } catch {
+      logSecurityEvent('AUTH_TOKEN_REJECTED', req, { reason: 'Invalid or expired Firebase ID token' });
       return res.status(401).json({ error: 'Invalid or expired authentication token' });
     }
   }
@@ -160,6 +182,7 @@ export function createApp() {
   // 2. Real Server-Side HTTP/GraphQL Proxy (SSRF protection, rate-limiting & zero-egress demo mode)
   app.post('/api/proxy', async (req, res) => {
     if (!checkProxyRateLimit(req)) {
+      logSecurityEvent('RATE_LIMIT_EXCEEDED', req, { reason: 'Exceeded 60 proxy requests/min' });
       return res.status(429).json({ error: 'Rate limit exceeded (max 60 proxy requests/min). Please retry shortly.' });
     }
 
@@ -182,12 +205,15 @@ export function createApp() {
     try {
       targetUrl = validateTargetUrl(url, selfOrigin);
     } catch (err) {
-      return res.status(400).json({ error: err instanceof Error ? err.message : 'Invalid URL' });
+      const reason = err instanceof Error ? err.message : 'Invalid URL';
+      logSecurityEvent('SSRF_BLOCKED', req, { targetUrl: String(url).slice(0, 200), reason });
+      return res.status(400).json({ error: reason });
     }
 
     // Zero-egress hosted demo mode: never proxy external third-party URLs from the shared demo server.
     // Client automatically falls back to direct browser fetch (user's own IP); self-hosted users get full proxy.
     if (isHostedDemoMode() && !isSelfHostedDemoOrMock(targetUrl, req)) {
+      logSecurityEvent('DEMO_EGRESS_BLOCKED', req, { targetUrl: targetUrl.slice(0, 200) });
       return res.status(403).json({
         code: 'DEMO_DIRECT_ONLY',
         error: 'External server proxying is disabled on the public hosted demo. Requests to external hosts execute directly from your browser, or self-host Veridian (`npm start`) for full CORS-free proxying.',
@@ -289,10 +315,13 @@ export function createApp() {
     try {
       targetUrl = validateTargetUrl(rawUrl, `http://127.0.0.1:${port}`);
     } catch (err) {
-      return res.status(400).json({ error: err instanceof Error ? err.message : 'Invalid SSE URL' });
+      const reason = err instanceof Error ? err.message : 'Invalid SSE URL';
+      logSecurityEvent('SSRF_BLOCKED', req, { targetUrl: rawUrl.slice(0, 200), reason });
+      return res.status(400).json({ error: reason });
     }
 
     if (isHostedDemoMode() && !isSelfHostedDemoOrMock(targetUrl, req)) {
+      logSecurityEvent('DEMO_EGRESS_BLOCKED', req, { targetUrl: targetUrl.slice(0, 200) });
       return res.status(403).json({
         code: 'DEMO_DIRECT_ONLY',
         error: 'External SSE proxying is disabled on the public hosted demo.',
@@ -359,14 +388,17 @@ export function createApp() {
         const authHdr = req.headers.authorization || '';
         const tokenMatch = authHdr.match(/^Bearer\s+(.+)$/i);
         if (!tokenMatch || !adminAuth) {
+          logSecurityEvent('AUTH_TOKEN_MISSING', req, { slug, reason: 'Private mock missing Bearer token' });
           return res.status(401).json({ error: 'This mock server is private. Supply a valid owner Bearer token.' });
         }
         try {
           const decoded = await adminAuth.verifyIdToken(tokenMatch[1]);
           if (decoded.uid !== mock.ownerId) {
+            logSecurityEvent('PRIVATE_MOCK_FORBIDDEN', req, { slug, callerUid: decoded.uid });
             return res.status(403).json({ error: 'Forbidden: you do not own this private mock server.' });
           }
         } catch {
+          logSecurityEvent('AUTH_TOKEN_REJECTED', req, { slug, reason: 'Invalid Bearer token on private mock' });
           return res.status(401).json({ error: 'Invalid Bearer token for private mock server.' });
         }
       }
