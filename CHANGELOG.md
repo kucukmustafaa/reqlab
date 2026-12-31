@@ -6,7 +6,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ## [1.0.0] - 2026-12-31
 
 ### Added
-- **Multi-Protocol API Studio** with New Relic-inspired obsidian black, emerald green (`#1ce783`), and telemetry cyan (`#00d4ff`) UI supporting HTTP/REST, GraphQL, WebSocket, and Server-Sent Events (SSE).
+- **Multi-Protocol API Studio** with an observability-grade obsidian black, emerald green (`#1ce783`), and telemetry cyan (`#00d4ff`) UI supporting HTTP/REST, GraphQL, WebSocket, and Server-Sent Events (SSE).
 - **CORS-Free Server Proxy** (`/api/proxy`) with TTFB/transfer timing breakdown and SSRF/metadata protection.
 - **Scripting & Assertions Engine** supporting `pm.*` Pre-request and Post-response scripts (`pm.test`, `pm.expect`, dynamic variables).
 - **Data-Driven Collection Runner** with multi-iteration execution, delays, CSV/JSON datasets, `--bail`, and JSON reports.
