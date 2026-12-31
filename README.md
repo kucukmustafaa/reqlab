@@ -1,6 +1,6 @@
-# Veridian (`veridian-api`)
+# Veridian (`veridian`)
 
-[![CI Pipeline](https://github.com/kucukmustafaa/veridian-api/actions/workflows/ci.yml/badge.svg)](https://github.com/kucukmustafaa/veridian-api/actions/workflows/ci.yml)
+[![CI Pipeline](https://github.com/kucukmustafaa/veridian/actions/workflows/ci.yml/badge.svg)](https://github.com/kucukmustafaa/veridian/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/badge/version-1.0.0-1ce783?labelColor=0b1113)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-00d4ff?labelColor=0b1113)](LICENSE)
 
@@ -40,8 +40,8 @@
 ## Quick Start
 
 ```bash
-git clone https://github.com/kucukmustafaa/veridian-api.git
-cd veridian-api
+git clone https://github.com/kucukmustafaa/veridian.git
+cd veridian
 cp firebase-applet-config.example.json firebase-applet-config.json
 npm install
 npm run build
