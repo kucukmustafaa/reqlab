@@ -195,17 +195,25 @@ test('Chaos: Hostile / malformed scripts & fuzz parser inputs never crash proces
   assert.equal(({}).polluted, undefined);
 });
 
-test('Chaos: Open-proxy guard blocks unauthenticated external targets in cloud mode while keeping /api/demo open', async () => {
-  const prev = process.env.REQUIRE_EXTERNAL_PROXY_AUTH;
-  process.env.REQUIRE_EXTERNAL_PROXY_AUTH = 'true';
+test('Chaos: Hosted zero-egress demo mode blocks all external proxy & SSE targets (403) while keeping /api/demo open', async () => {
+  const prev = process.env.DEMO_PROXY_SELF_ONLY;
+  process.env.DEMO_PROXY_SELF_ONLY = 'true';
   try {
-    // External third-party target without Bearer token -> 401 blocked
+    // External third-party target on /api/proxy -> 403 DEMO_DIRECT_ONLY (zero server egress)
     const extRes = await fetch(`${appBaseUrl}/api/proxy`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer fake_user_token' },
       body: JSON.stringify({ method: 'GET', url: 'https://example.com' }),
     });
-    assert.equal(extRes.status, 401);
+    assert.equal(extRes.status, 403);
+    const extData = await extRes.json();
+    assert.equal(extData.code, 'DEMO_DIRECT_ONLY');
+
+    // External SSE target -> 403 blocked
+    const sseExtRes = await fetch(
+      `${appBaseUrl}/api/sse-proxy?url=${encodeURIComponent('https://example.com/events')}`
+    );
+    assert.equal(sseExtRes.status, 403);
 
     // Self-hosted /api/demo/items stays accessible for instant visitor exploration
     const demoRes = await fetch(`${appBaseUrl}/api/proxy`, {
@@ -215,7 +223,7 @@ test('Chaos: Open-proxy guard blocks unauthenticated external targets in cloud m
     });
     assert.equal(demoRes.status, 200);
   } finally {
-    if (prev === undefined) delete process.env.REQUIRE_EXTERNAL_PROXY_AUTH;
-    else process.env.REQUIRE_EXTERNAL_PROXY_AUTH = prev;
+    if (prev === undefined) delete process.env.DEMO_PROXY_SELF_ONLY;
+    else process.env.DEMO_PROXY_SELF_ONLY = prev;
   }
 });

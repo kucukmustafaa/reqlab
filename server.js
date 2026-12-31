@@ -107,12 +107,18 @@ export function createApp() {
     }
   }
 
+  // Hosted Cloud Run demo runs with zero third-party egress unless ALLOW_EXTERNAL_PROXY=true is explicitly set by self-hosters
+  function isHostedDemoMode() {
+    return Boolean((process.env.K_SERVICE && process.env.ALLOW_EXTERNAL_PROXY !== 'true') || process.env.DEMO_PROXY_SELF_ONLY === 'true');
+  }
+
   // 1. Health & version endpoint
   app.get('/api/health', (_req, res) => {
     res.json({
       status: 'ok',
       name: 'Veridian',
       version: pkg.version,
+      demoMode: isHostedDemoMode(),
       timestamp: new Date().toISOString(),
     });
   });
@@ -139,7 +145,7 @@ export function createApp() {
   function isSelfHostedDemoOrMock(targetUrl, req) {
     try {
       const parsed = new URL(targetUrl);
-      const reqHost = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(':')[0].toLowerCase();
+      const reqHost = String(req?.headers?.['x-forwarded-host'] || req?.headers?.host || '').split(':')[0].toLowerCase();
       const targetHost = parsed.hostname.toLowerCase();
       const isSelfHost =
         targetHost === '127.0.0.1' ||
@@ -151,7 +157,7 @@ export function createApp() {
     }
   }
 
-  // 2. Real Server-Side HTTP/GraphQL Proxy (with SSRF protection, rate-limiting & open-proxy auth guard)
+  // 2. Real Server-Side HTTP/GraphQL Proxy (SSRF protection, rate-limiting & zero-egress demo mode)
   app.post('/api/proxy', async (req, res) => {
     if (!checkProxyRateLimit(req)) {
       return res.status(429).json({ error: 'Rate limit exceeded (max 60 proxy requests/min). Please retry shortly.' });
@@ -179,22 +185,13 @@ export function createApp() {
       return res.status(400).json({ error: err instanceof Error ? err.message : 'Invalid URL' });
     }
 
-    // Prevent open-proxy abuse in public cloud deployments: allow built-in /api/demo/* & /mock/* without login,
-    // require verified Sign-In token when proxying arbitrary external hosts.
-    const enforceExternalAuth = Boolean(process.env.K_SERVICE || process.env.REQUIRE_EXTERNAL_PROXY_AUTH === 'true');
-    if (enforceExternalAuth && !isSelfHostedDemoOrMock(targetUrl, req)) {
-      const authHeader = req.headers.authorization || '';
-      const tokenMatch = authHeader.match(/^Bearer\s+(.+)$/i);
-      if (!tokenMatch || !adminAuth) {
-        return res.status(401).json({
-          error: 'Sign in with Google to proxy external URLs (built-in /api/demo/* endpoints remain open without sign-in).',
-        });
-      }
-      try {
-        await adminAuth.verifyIdToken(tokenMatch[1]);
-      } catch {
-        return res.status(401).json({ error: 'Invalid or expired sign-in token. Please sign in again.' });
-      }
+    // Zero-egress hosted demo mode: never proxy external third-party URLs from the shared demo server.
+    // Client automatically falls back to direct browser fetch (user's own IP); self-hosted users get full proxy.
+    if (isHostedDemoMode() && !isSelfHostedDemoOrMock(targetUrl, req)) {
+      return res.status(403).json({
+        code: 'DEMO_DIRECT_ONLY',
+        error: 'External server proxying is disabled on the public hosted demo. Requests to external hosts execute directly from your browser, or self-host Veridian (`npm start`) for full CORS-free proxying.',
+      });
     }
 
     const cleanHeaders = {};
@@ -293,6 +290,13 @@ export function createApp() {
       targetUrl = validateTargetUrl(rawUrl, `http://127.0.0.1:${port}`);
     } catch (err) {
       return res.status(400).json({ error: err instanceof Error ? err.message : 'Invalid SSE URL' });
+    }
+
+    if (isHostedDemoMode() && !isSelfHostedDemoOrMock(targetUrl, req)) {
+      return res.status(403).json({
+        code: 'DEMO_DIRECT_ONLY',
+        error: 'External SSE proxying is disabled on the public hosted demo.',
+      });
     }
 
     res.setHeader('Content-Type', 'text/event-stream');
@@ -485,6 +489,9 @@ export function createApp() {
 
         try {
           const target = validateTargetUrl(payload.url, selfOrigin);
+          if (isHostedDemoMode() && !isSelfHostedDemoOrMock(target, req)) {
+            throw new Error('External monitor targets are disabled on the public hosted demo. Self-host Veridian to monitor third-party URLs.');
+          }
           const upstream = await fetch(target, {
             method: payload.method,
             headers: payload.headers,

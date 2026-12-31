@@ -76,6 +76,7 @@ import {
   runScript,
 } from '../shared/engine.mjs';
 import { exportPostmanV21 } from '../shared/importers.mjs';
+import { executeViaProxyOrBrowser } from './lib/executeHttp';
 
 function replaceNodeInTree(nodes: CollectionNode[], target: ApiRequestItem): { nodes: CollectionNode[]; found: boolean } {
   let found = false;
@@ -633,24 +634,14 @@ export default function App() {
     const payload = prepareRequestPayload(req, workingVars, col?.auth);
 
     try {
-      const proxyHeaders: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (auth.currentUser) {
-        const idToken = await auth.currentUser.getIdToken().catch(() => null);
-        if (idToken) proxyHeaders['Authorization'] = `Bearer ${idToken}`;
-      }
-      const proxyRes = await fetch('/api/proxy', {
-        method: 'POST',
-        headers: proxyHeaders,
-        body: JSON.stringify({
-          method: payload.method,
-          url: payload.url,
-          headers: payload.headers,
-          body: payload.body,
-        }),
+      const data = await executeViaProxyOrBrowser({
+        method: payload.method,
+        url: payload.url,
+        headers: payload.headers,
+        body: payload.body,
       });
-      const data = await proxyRes.json();
 
-      if (!proxyRes.ok) {
+      if (data.error) {
         setTabs((prev) =>
           prev.map((t) =>
             t.tabId === tabId
@@ -658,14 +649,7 @@ export default function App() {
                   ...t,
                   isSending: false,
                   response: {
-                    status: 0,
-                    statusText: 'Proxy Error',
-                    headers: {},
-                    cookies: [],
-                    body: '',
-                    sizeBytes: 0,
-                    durationMs: data.durationMs || 0,
-                    error: data.error || `HTTP ${proxyRes.status}`,
+                    ...data,
                     consoleLogs: preResult.consoleLogs,
                   },
                 }
