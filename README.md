@@ -1,8 +1,14 @@
-# Veridian (`veridian`)
+<p align="center">
+  <img src="docs/assets/veridian-logo.jpg" alt="Veridian Logo" width="128" style="border-radius: 24px;" />
+</p>
 
-[![CI Pipeline](https://github.com/kucukmustafaa/veridian/actions/workflows/ci.yml/badge.svg)](https://github.com/kucukmustafaa/veridian/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/version-1.0.0-1ce783?labelColor=0b1113)](CHANGELOG.md)
-[![License: MIT](https://img.shields.io/badge/License-MIT-00d4ff?labelColor=0b1113)](LICENSE)
+<h1 align="center">Veridian (<code>veridian</code>)</h1>
+
+<p align="center">
+  <a href="https://github.com/kucukmustafaa/veridian/actions/workflows/ci.yml"><img src="https://github.com/kucukmustafaa/veridian/actions/workflows/ci.yml/badge.svg" alt="CI Pipeline" /></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.0.0-1ce783?labelColor=0b1113" alt="Release" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-00d4ff?labelColor=0b1113" alt="License: MIT" /></a>
+</p>
 
 **Veridian** is a 100% open-source, self-hostable API studio, mock server, contract monitor, semantic versioning platform, and headless CI/CD test runner — designed with an observability-grade obsidian & emerald interface and **every Pro feature included for free**.
 
