@@ -633,9 +633,14 @@ export default function App() {
     const payload = prepareRequestPayload(req, workingVars, col?.auth);
 
     try {
+      const proxyHeaders: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (auth.currentUser) {
+        const idToken = await auth.currentUser.getIdToken().catch(() => null);
+        if (idToken) proxyHeaders['Authorization'] = `Bearer ${idToken}`;
+      }
       const proxyRes = await fetch('/api/proxy', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: proxyHeaders,
         body: JSON.stringify({
           method: payload.method,
           url: payload.url,

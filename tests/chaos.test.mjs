@@ -194,3 +194,28 @@ test('Chaos: Hostile / malformed scripts & fuzz parser inputs never crash proces
   });
   assert.equal(({}).polluted, undefined);
 });
+
+test('Chaos: Open-proxy guard blocks unauthenticated external targets in cloud mode while keeping /api/demo open', async () => {
+  const prev = process.env.REQUIRE_EXTERNAL_PROXY_AUTH;
+  process.env.REQUIRE_EXTERNAL_PROXY_AUTH = 'true';
+  try {
+    // External third-party target without Bearer token -> 401 blocked
+    const extRes = await fetch(`${appBaseUrl}/api/proxy`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ method: 'GET', url: 'https://example.com' }),
+    });
+    assert.equal(extRes.status, 401);
+
+    // Self-hosted /api/demo/items stays accessible for instant visitor exploration
+    const demoRes = await fetch(`${appBaseUrl}/api/proxy`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ method: 'GET', url: `${appBaseUrl}/api/demo/items` }),
+    });
+    assert.equal(demoRes.status, 200);
+  } finally {
+    if (prev === undefined) delete process.env.REQUIRE_EXTERNAL_PROXY_AUTH;
+    else process.env.REQUIRE_EXTERNAL_PROXY_AUTH = prev;
+  }
+});

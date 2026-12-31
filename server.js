@@ -117,8 +117,46 @@ export function createApp() {
     });
   });
 
-  // 2. Real Server-Side HTTP/GraphQL Proxy
+  // Simple per-IP rate limiter for /api/proxy (active on Cloud Run or when RATE_LIMIT_MAX is set)
+  const proxyBuckets = new Map();
+  function checkProxyRateLimit(req) {
+    const limit = Number(process.env.RATE_LIMIT_MAX || (process.env.K_SERVICE ? 60 : 0));
+    if (!limit || limit <= 0) return true;
+    const ip = String(req.headers['x-forwarded-for'] || req.ip || 'unknown').split(',')[0].trim();
+    const now = Date.now();
+    const windowMs = 60_000;
+    const entry = proxyBuckets.get(ip) || { count: 0, resetAt: now + windowMs };
+    if (now > entry.resetAt) {
+      entry.count = 0;
+      entry.resetAt = now + windowMs;
+    }
+    entry.count += 1;
+    proxyBuckets.set(ip, entry);
+    if (proxyBuckets.size > 5000) proxyBuckets.clear();
+    return entry.count <= limit;
+  }
+
+  function isSelfHostedDemoOrMock(targetUrl, req) {
+    try {
+      const parsed = new URL(targetUrl);
+      const reqHost = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(':')[0].toLowerCase();
+      const targetHost = parsed.hostname.toLowerCase();
+      const isSelfHost =
+        targetHost === '127.0.0.1' ||
+        targetHost === 'localhost' ||
+        (reqHost && targetHost === reqHost);
+      return isSelfHost && (parsed.pathname.startsWith('/api/demo/') || parsed.pathname === '/api/health' || parsed.pathname.startsWith('/mock/'));
+    } catch {
+      return false;
+    }
+  }
+
+  // 2. Real Server-Side HTTP/GraphQL Proxy (with SSRF protection, rate-limiting & open-proxy auth guard)
   app.post('/api/proxy', async (req, res) => {
+    if (!checkProxyRateLimit(req)) {
+      return res.status(429).json({ error: 'Rate limit exceeded (max 60 proxy requests/min). Please retry shortly.' });
+    }
+
     const {
       method = 'GET',
       url,
@@ -139,6 +177,24 @@ export function createApp() {
       targetUrl = validateTargetUrl(url, selfOrigin);
     } catch (err) {
       return res.status(400).json({ error: err instanceof Error ? err.message : 'Invalid URL' });
+    }
+
+    // Prevent open-proxy abuse in public cloud deployments: allow built-in /api/demo/* & /mock/* without login,
+    // require verified Sign-In token when proxying arbitrary external hosts.
+    const enforceExternalAuth = Boolean(process.env.K_SERVICE || process.env.REQUIRE_EXTERNAL_PROXY_AUTH === 'true');
+    if (enforceExternalAuth && !isSelfHostedDemoOrMock(targetUrl, req)) {
+      const authHeader = req.headers.authorization || '';
+      const tokenMatch = authHeader.match(/^Bearer\s+(.+)$/i);
+      if (!tokenMatch || !adminAuth) {
+        return res.status(401).json({
+          error: 'Sign in with Google to proxy external URLs (built-in /api/demo/* endpoints remain open without sign-in).',
+        });
+      }
+      try {
+        await adminAuth.verifyIdToken(tokenMatch[1]);
+      } catch {
+        return res.status(401).json({ error: 'Invalid or expired sign-in token. Please sign in again.' });
+      }
     }
 
     const cleanHeaders = {};

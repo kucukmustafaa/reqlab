@@ -46,6 +46,7 @@ import {
 } from '../../shared/engine.mjs';
 import { exportOpenApi, exportPostmanV21, parseDataFile } from '../../shared/importers.mjs';
 import { generateCodeSnippet, generateMarkdownDocs, generatePipelineConfig } from '../../shared/codegen.mjs';
+import { auth } from '../firebase';
 
 function downloadFile(filename: string, content: string, mime = 'application/json') {
   const blob = new Blob([content], { type: mime });
@@ -288,9 +289,14 @@ export const CollectionRunnerView: React.FC<{
         let tests: TestResultItem[] = [];
 
         try {
+          const proxyHeaders: Record<string, string> = { 'Content-Type': 'application/json' };
+          if (auth.currentUser) {
+            const idToken = await auth.currentUser.getIdToken().catch(() => null);
+            if (idToken) proxyHeaders['Authorization'] = `Bearer ${idToken}`;
+          }
           const proxyRes = await fetch('/api/proxy', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: proxyHeaders,
             body: JSON.stringify({
               method: payload.method,
               url: payload.url,

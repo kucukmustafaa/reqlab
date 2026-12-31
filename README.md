@@ -14,7 +14,7 @@
 
 ## Live Demo
 
-- **Hosted Live App:** https://postforge-1085399820614.europe-west2.run.app
+- **Hosted Live App:** https://veridian-1085399820614.europe-west2.run.app
 - **Interactive Built-in Demo Endpoints:** `/api/health`, `/api/demo/items`, `/api/demo/auth-check`, `/api/demo/graphql`, `/api/demo/sse`
 
 ## Screenshots
