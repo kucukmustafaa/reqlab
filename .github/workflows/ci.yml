@@ -1,0 +1,73 @@
+name: CI Pipeline
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  unit-and-static:
+    name: Static Checks & Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install
+      - name: Prepare example config for CI build
+        run: '[ -f firebase-applet-config.json ] || cp firebase-applet-config.example.json firebase-applet-config.json'
+      - name: TypeScript typecheck
+        run: npm run typecheck
+      - name: Lint security rules
+        run: npm run lint:rules
+      - name: Syntax check server & CLI
+        run: |
+          node --check server.js
+          node --check bin/veridian.js
+      - name: Run Unit Test Suite
+        run: npm run test:unit
+      - name: Build production bundle
+        run: npm run build
+
+  e2e-tests:
+    name: E2E Tests & CLI Pipeline Smoke
+    needs: unit-and-static
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install
+      - name: Run E2E Integration Suite (HTTP Proxy, Auth, GraphQL, SSE, CLI)
+        run: npm run test:e2e
+      - name: Run Veridian CLI JUnit Pipeline Test
+        run: |
+          node server.js &
+          SERVER_PID=$!
+          sleep 2
+          node bin/veridian.js run examples/sample-collection.json -e examples/sample-env.json --reporters cli,junit --reporter-junit-export junit-report.xml
+          EXIT_CODE=$?
+          kill $SERVER_PID || true
+          exit $EXIT_CODE
+      - name: Upload JUnit Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: veridian-e2e-junit
+          path: junit-report.xml
+
+  chaos-tests:
+    name: Chaos & Resilience Tests
+    needs: unit-and-static
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install
+      - name: Run Chaos Suite (SSRF, Socket Drops, Timeouts, Concurrency Burst, Fuzzing)
+        run: npm run test:chaos

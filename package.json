@@ -1,0 +1,70 @@
+{
+  "name": "veridian-api",
+  "version": "1.0.0",
+  "description": "Open-source API client, mock server, contract monitor, semantic versioning, and CI/CD test runner platform with all Pro features included.",
+  "license": "MIT",
+  "type": "module",
+  "private": false,
+  "homepage": "https://github.com/kucukmustafaa/veridian-api",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/kucukmustafaa/veridian-api.git"
+  },
+  "keywords": [
+    "api-client",
+    "open-source",
+    "rest",
+    "graphql",
+    "websocket",
+    "sse",
+    "mock-server",
+    "api-testing",
+    "ci-cd",
+    "openapi",
+    "chaos-testing"
+  ],
+  "bin": {
+    "veridian": "./bin/veridian.js"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/unit.test.mjs tests/e2e.test.mjs tests/chaos.test.mjs",
+    "test:unit": "node --test tests/unit.test.mjs",
+    "test:e2e": "node --test tests/e2e.test.mjs",
+    "test:chaos": "node --test tests/chaos.test.mjs",
+    "test:cli": "node bin/veridian.js run examples/sample-collection.json -e examples/sample-env.json --reporters cli",
+    "lint:rules": "eslint firestore.rules",
+    "release:patch": "node scripts/release.mjs patch",
+    "release:minor": "node scripts/release.mjs minor",
+    "release:major": "node scripts/release.mjs major"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "firebase-admin": "^13.1.0",
+    "js-yaml": "^4.1.0"
+  },
+  "devDependencies": {
+    "@firebase/eslint-plugin-security-rules": "0.0.2",
+    "@tailwindcss/vite": "^4.0.9",
+    "@types/js-yaml": "^4.0.9",
+    "@types/node": "^22.13.4",
+    "@types/react": "^19.0.6",
+    "@types/react-dom": "^19.0.4",
+    "@vitejs/plugin-react": "^4.3.4",
+    "eslint": "^9.0.0",
+    "firebase": "^11.4.0",
+    "lucide-react": "^0.475.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "tailwindcss": "^4.0.9",
+    "typescript": "^5.7.3",
+    "vite": "^6.1.1"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

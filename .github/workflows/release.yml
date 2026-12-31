@@ -1,0 +1,70 @@
+name: Semantic Release Pipeline
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: 'Semantic version bump type'
+        required: true
+        default: 'patch'
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Test, Version & Publish Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Prepare example config for CI build
+        run: '[ -f firebase-applet-config.json ] || cp firebase-applet-config.example.json firebase-applet-config.json'
+
+      - name: Verify Typecheck, Unit, E2E, Chaos Tests & Build
+        run: |
+          npm run typecheck
+          npm run test:unit
+          npm run test:e2e
+          npm run test:chaos
+          npm run build
+
+      - name: Bump semantic version (manual dispatch)
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          git config user.name "veridian-release-bot"
+          git config user.email "release@veridian.dev"
+          node scripts/release.mjs ${{ github.event.inputs.bump }} --tag
+          git push origin HEAD --follow-tags
+
+      - name: Extract release version
+        id: meta
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          echo "version=v${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.version }}
+          name: Veridian ${{ steps.meta.outputs.version }}
+          generate_release_notes: true

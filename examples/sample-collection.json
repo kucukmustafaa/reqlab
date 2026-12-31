@@ -1,0 +1,130 @@
+{
+  "info": {
+    "name": "Veridian CI Sample Collection",
+    "description": "End-to-end sample Postman v2.1 collection for CLI & CI smoke testing",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health Check",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Health status is 200', () => {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Service reports ok', () => {",
+              "  const data = pm.response.json();",
+              "  pm.expect(data.status).to.equal('ok');",
+              "  pm.expect(data.name).to.equal('Veridian');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/health"
+        }
+      }
+    },
+    {
+      "name": "List Demo Items & Extract ID",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Has items array', () => {",
+              "  const json = pm.response.json();",
+              "  pm.expect(json.items).to.be.an('array');",
+              "  pm.expect(json.count).to.be.above(0);",
+              "  pm.environment.set('firstItemId', json.items[0].id);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/demo/items"
+        }
+      }
+    },
+    {
+      "name": "Create Demo Item with Bearer Auth",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Created with HTTP 201', () => pm.response.to.have.status(201));",
+              "pm.test('Echoes title', () => {",
+              "  const json = pm.response.json();",
+              "  pm.expect(json.created).to.be.true;",
+              "  pm.expect(json.item.title).to.equal('CI Pipeline Verification');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [{ "key": "token", "value": "{{apiToken}}" }]
+        },
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"title\":\"CI Pipeline Verification\",\"status\":\"active\"}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/demo/items"
+        }
+      }
+    },
+    {
+      "name": "GraphQL Query Contract",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('GraphQL returns 200', () => pm.response.to.have.status(200));",
+              "pm.test('GraphQL viewer matches', () => {",
+              "  const data = pm.response.json().data;",
+              "  pm.expect(data.viewer.plan).to.include('Open Source');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "graphql",
+          "graphql": {
+            "query": "query { viewer { name plan version } endpoints { id title } }",
+            "variables": "{}"
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/demo/graphql"
+        }
+      }
+    }
+  ]
+}
