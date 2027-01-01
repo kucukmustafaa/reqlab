@@ -13,7 +13,7 @@
   <a href="https://github.com/kucukmustafaa/reqlab/actions/workflows/ci.yml"><img src="https://github.com/kucukmustafaa/reqlab/actions/workflows/ci.yml/badge.svg" alt="CI Pipeline" /></a>
   <a href="https://github.com/kucukmustafaa/reqlab/actions/workflows/desktop-release.yml"><img src="https://github.com/kucukmustafaa/reqlab/actions/workflows/desktop-release.yml/badge.svg" alt="Desktop Builds" /></a>
   <a href="https://github.com/kucukmustafaa/reqlab/actions/workflows/docker-publish.yml"><img src="https://github.com/kucukmustafaa/reqlab/actions/workflows/docker-publish.yml/badge.svg" alt="Docker GHCR" /></a>
-  <a href="https://github.com/kucukmustafaa/reqlab/releases"><img src="https://img.shields.io/badge/release-v1.3.0-1ce783?labelColor=0b1113" alt="Release v1.3.0" /></a>
+  <a href="https://github.com/kucukmustafaa/reqlab/releases"><img src="https://img.shields.io/badge/release-v1.3.1-1ce783?labelColor=0b1113" alt="Release v1.3.1" /></a>
   <a href="https://github.com/kucukmustafaa/reqlab/discussions"><img src="https://img.shields.io/badge/Discussions-Open-00d4ff?labelColor=0b1113" alt="GitHub Discussions" /></a>
   <a href="https://github.com/kucukmustafaa/reqlab/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-00d4ff?labelColor=0b1113" alt="License: MIT" /></a>
 </p>
@@ -101,7 +101,14 @@ docker compose up -d
 
 ## Desktop App (macOS, Windows & Linux)
 
-Download pre-built installers directly from [GitHub Releases](https://github.com/kucukmustafaa/reqlab/releases) (`.dmg` for macOS, `.exe` for Windows, `.AppImage` / `.deb` for Linux), or launch locally from source:
+Download pre-built installers directly from [GitHub Releases](https://github.com/kucukmustafaa/reqlab/releases) (`.dmg` for macOS, `.exe` for Windows, `.AppImage` / `.deb` for Linux).
+
+> **macOS first launch (unsigned open-source build):** After dragging **ReqLab** to `/Applications`, clear macOS Gatekeeper quarantine once:
+> ```bash
+> xattr -cr /Applications/ReqLab.app && open /Applications/ReqLab.app
+> ```
+
+Or launch locally from source:
 
 ```bash
 git clone https://github.com/kucukmustafaa/reqlab.git

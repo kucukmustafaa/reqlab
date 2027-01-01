@@ -18,7 +18,10 @@ async function startEmbeddedServer() {
   process.env.ALLOW_EXTERNAL_PROXY = 'true';
   process.env.NODE_ENV = process.env.NODE_ENV || 'production';
 
-  const serverEntry = pathToFileURL(path.resolve(__dirname, '..', 'server.js')).href;
+  const backendRoot = app.isPackaged
+    ? path.join(process.resourcesPath, 'backend')
+    : path.resolve(__dirname, '..');
+  const serverEntry = pathToFileURL(path.join(backendRoot, 'server.js')).href;
   const { createApp } = await import(serverEntry);
   const expressApp = createApp();
 
