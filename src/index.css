@@ -76,35 +76,6 @@
     --rl-scroll-hover: rgba(15, 118, 110, 0.55);
   }
 
-  /* Daylight Lab: keep hardcoded dark-theme text utilities readable on light panels */
-  html[data-theme="daylight"] body {
-    color: #0f172a;
-  }
-  html[data-theme="daylight"] .text-white,
-  html[data-theme="daylight"] .text-slate-100,
-  html[data-theme="daylight"] .text-slate-200 {
-    color: #0f172a;
-  }
-  html[data-theme="daylight"] .text-slate-300 {
-    color: #1e293b;
-  }
-  html[data-theme="daylight"] .text-slate-400,
-  html[data-theme="daylight"] .text-slate-500 {
-    color: #475569;
-  }
-  html[data-theme="daylight"] .text-emerald-200,
-  html[data-theme="daylight"] .text-emerald-300,
-  html[data-theme="daylight"] .text-emerald-400 {
-    color: #047857;
-  }
-  html[data-theme="daylight"] [class*="bg-slate-800"],
-  html[data-theme="daylight"] [class*="bg-slate-900"] {
-    background-color: #e8eef4;
-  }
-  html[data-theme="daylight"] .placeholder-slate-600::placeholder {
-    color: #64748b;
-  }
-
   body {
     font-family: var(--font-sans);
     background-color: var(--rl-bg-deep);
@@ -131,4 +102,45 @@
 }
 ::-webkit-scrollbar-thumb:hover {
   background: var(--rl-scroll-hover);
+}
+
+/* Daylight Lab overrides are intentionally unlayered: Tailwind v4 utilities
+   live in @layer utilities, which would beat @layer base regardless of
+   specificity, leaving pale dark-theme text on light panels. */
+html[data-theme="daylight"] body {
+  color: #0f172a;
+}
+html[data-theme="daylight"] .text-white,
+html[data-theme="daylight"] .text-slate-100,
+html[data-theme="daylight"] .text-slate-200 {
+  color: #0f172a;
+}
+html[data-theme="daylight"] .text-slate-300 {
+  color: #1e293b;
+}
+html[data-theme="daylight"] .text-slate-400,
+html[data-theme="daylight"] .text-slate-500 {
+  color: #475569;
+}
+html[data-theme="daylight"] .text-emerald-200,
+html[data-theme="daylight"] .text-emerald-300,
+html[data-theme="daylight"] .text-emerald-400 {
+  color: #047857;
+}
+html[data-theme="daylight"] [class*="bg-slate-700"],
+html[data-theme="daylight"] [class*="bg-slate-800"],
+html[data-theme="daylight"] [class*="bg-slate-900"],
+html[data-theme="daylight"] [class*="bg-black"],
+html[data-theme="daylight"] [class*="bg-emerald-950"] {
+  background-color: #e8eef4;
+}
+html[data-theme="daylight"] [class*="hover:text-white"]:hover {
+  color: #0f172a;
+}
+html[data-theme="daylight"] .placeholder-slate-600::placeholder {
+  color: #64748b;
+}
+/* Solid accent buttons keep their light foreground on the dark teal accent. */
+html[data-theme="daylight"] [class*="bg-[var(--rl-accent)]"] {
+  color: var(--rl-accent-fg);
 }

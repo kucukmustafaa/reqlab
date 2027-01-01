@@ -1081,7 +1081,7 @@ export default function App() {
                 aria-label={`Switch to ${t.label} theme`}
                 className={`flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold transition cursor-pointer ${
                   theme === t.id
-                    ? 'bg-[var(--rl-accent-soft)] text-white ring-1 ring-[var(--rl-accent)]/50'
+                    ? 'bg-[var(--rl-accent-soft)] text-[var(--rl-accent)] ring-1 ring-[var(--rl-accent)]/50'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
