@@ -1,6 +1,6 @@
 {
   "name": "reqlab-desktop",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "ReqLab Desktop \u2014 Cross-platform Electron API Studio (macOS, Windows, Linux) with built-in CORS-free local engine",
   "license": "MIT",
   "main": "main.cjs",

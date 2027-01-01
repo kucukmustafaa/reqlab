@@ -9,6 +9,10 @@ jobs:
   publish-npm:
     name: Verify & Publish reqlab on npmjs.org
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -18,6 +22,9 @@ jobs:
         with:
           node-version: '22'
           registry-url: 'https://registry.npmjs.org'
+
+      - name: Upgrade npm for Trusted Publishing (OIDC) & provenance support
+        run: npm install -g npm@latest
 
       - name: Prepare example config for web bundle
         run: '[ -f firebase-applet-config.json ] || cp firebase-applet-config.example.json firebase-applet-config.json'
@@ -29,13 +36,13 @@ jobs:
           npm test
           npm run build
 
-      - name: Publish to npm (or dry-run when NPM_TOKEN is unset)
+      - name: Publish to npm (OIDC Trusted Publishing or NPM_TOKEN)
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           if [ -n "${NODE_AUTH_TOKEN:-}" ]; then
-            npm publish --access public
+            npm publish --provenance --access public
           else
-            echo "Add NPM_TOKEN in GitHub Repository Settings -> Secrets and variables -> Actions to enable automatic npm publish."
-            npm pack --dry-run
+            # Uses npm Trusted Publishing (GitHub Actions OIDC) when configured on npmjs.com/package/reqlab/access
+            npm publish --provenance --access public
           fi

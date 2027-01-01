@@ -1,18 +1,28 @@
 {
   "name": "reqlab",
-  "version": "1.2.0",
-  "description": "Open-source Desktop, Web & CLI API studio, mock server, contract monitor, semantic versioning, and CI/CD test runner platform with all Pro features included.",
+  "version": "1.2.1",
+  "description": "Open-source Desktop, Web, Docker & CLI Postman alternative with live mock servers, contract monitors, semantic versioning, and JUnit CI/CD testing.",
   "license": "MIT",
   "type": "module",
   "private": false,
+  "author": "Mustafa Kucuk (https://github.com/kucukmustafaa)",
   "homepage": "https://github.com/kucukmustafaa/reqlab",
+  "bugs": {
+    "url": "https://github.com/kucukmustafaa/reqlab/issues"
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/kucukmustafaa/reqlab.git"
   },
   "keywords": [
     "postman-alternative",
+    "postman",
+    "insomnia",
     "api-client",
+    "http-client",
+    "cli",
+    "self-hosted",
+    "docker",
     "electron",
     "desktop-app",
     "open-source",
