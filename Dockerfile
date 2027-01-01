@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # ── Stage 1: Build Vite Frontend ──────────────────────────────────────────────
-FROM node:22-alpine AS builder
+FROM node:26-alpine AS builder
 
 WORKDIR /app
 
@@ -16,7 +16,7 @@ COPY src ./src
 RUN npm run build
 
 # ── Stage 2: Minimal Production Runtime (Zero Cloud Lock-In) ──────────────────
-FROM node:22-alpine AS runtime
+FROM node:26-alpine AS runtime
 
 LABEL org.opencontainers.image.title="ReqLab" \
       org.opencontainers.image.description="Local-first open-source Desktop, Web, Docker & CLI Postman alternative with live mock servers, semantic versioning, and CI/CD test runner." \
