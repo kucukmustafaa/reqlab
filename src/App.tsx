@@ -178,10 +178,10 @@ export default function App() {
   const readOnlyServerRef = useRef(false);
 
   const [activeSection, setActiveSection] = useState<ActiveSection>('collections');
-  const [theme, setTheme] = useState<'emerald' | 'ember' | 'indigo'>(() => {
+  const [theme, setTheme] = useState<'emerald' | 'ember' | 'indigo' | 'daylight'>(() => {
     if (typeof window === 'undefined') return 'emerald';
     const saved = window.localStorage.getItem('reqlab-theme');
-    return saved === 'ember' || saved === 'indigo' || saved === 'emerald' ? saved : 'emerald';
+    return saved === 'ember' || saved === 'indigo' || saved === 'emerald' || saved === 'daylight' ? saved : 'emerald';
   });
   const [importOpen, setImportOpen] = useState(false);
   const [toast, setToast] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
@@ -900,7 +900,7 @@ export default function App() {
         </div>
 
         <div className="flex items-center gap-2">
-          {/* Live 3-Theme Switcher */}
+          {/* Live Theme Switcher */}
           <div
             className="hidden sm:flex items-center gap-1 rounded-md border border-[var(--rl-border)] bg-[var(--rl-bg-panel)] px-1.5 py-1"
             title="Switch Studio Theme"
@@ -911,6 +911,7 @@ export default function App() {
                 { id: 'emerald', label: 'Emerald Pulse', dot: '#1ce783' },
                 { id: 'ember', label: 'Ember Orange', dot: '#ff6c37' },
                 { id: 'indigo', label: 'Midnight Indigo', dot: '#818cf8' },
+                { id: 'daylight', label: 'Daylight Lab', dot: '#0f766e' },
               ] as const
             ).map((t) => (
               <button
@@ -921,12 +922,12 @@ export default function App() {
                 aria-label={`Switch to ${t.label} theme`}
                 className={`flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold transition cursor-pointer ${
                   theme === t.id
-                    ? 'bg-[var(--rl-accent-soft)] text-white ring-1 ring-[var(--rl-accent)]/50'
+                    ? 'bg-[var(--rl-accent-soft)] text-[var(--rl-accent)] ring-1 ring-[var(--rl-accent)]/50'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
                 <span className="h-2 w-2 rounded-full" style={{ backgroundColor: t.dot }} />
-                <span className="hidden xl:inline">{t.id === 'emerald' ? 'Emerald' : t.id === 'ember' ? 'Ember' : 'Indigo'}</span>
+                <span className="hidden xl:inline">{t.id === 'emerald' ? 'Emerald' : t.id === 'ember' ? 'Ember' : t.id === 'indigo' ? 'Indigo' : 'Daylight'}</span>
               </button>
             ))}
           </div>
