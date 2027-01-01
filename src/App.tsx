@@ -22,6 +22,7 @@ import {
   AlertCircle,
   GitBranch,
   Briefcase,
+  Palette,
 } from 'lucide-react';
 import {
   auth,
@@ -129,8 +130,22 @@ export default function App() {
   const [needsStandaloneSignIn, setNeedsStandaloneSignIn] = useState(false);
 
   const [activeSection, setActiveSection] = useState<ActiveSection>('collections');
+  const [theme, setTheme] = useState<'emerald' | 'ember' | 'indigo'>(() => {
+    if (typeof window === 'undefined') return 'emerald';
+    const saved = window.localStorage.getItem('reqlab-theme');
+    return saved === 'ember' || saved === 'indigo' || saved === 'emerald' ? saved : 'emerald';
+  });
   const [importOpen, setImportOpen] = useState(false);
   const [toast, setToast] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      window.localStorage.setItem('reqlab-theme', theme);
+    } catch {
+      // ignore storage errors
+    }
+  }, [theme]);
 
   // Synced cloud state (falls back to starter templates when signed out so visitors can test immediately)
   const [cloudWorkspaces, setCloudWorkspaces] = useState<WorkspaceDoc[]>([]);
@@ -390,7 +405,7 @@ export default function App() {
     try {
       const ref = await addDoc(collection(db, 'workspaces'), {
         ownerId: u.uid,
-        name: 'My Veridian Workspace',
+        name: 'My ReqLab Workspace',
         description: 'Personal API workspace',
         type: 'personal',
         isPublic: false,
@@ -842,7 +857,7 @@ export default function App() {
             status: 200,
             delayMs: 50,
             headers: [],
-            body: JSON.stringify({ message: 'Hello from Veridian Live Mock Server!', slug }, null, 2),
+            body: JSON.stringify({ message: 'Hello from ReqLab Live Mock Server!', slug }, null, 2),
             enabled: true,
           },
         ]),
@@ -1002,24 +1017,24 @@ export default function App() {
   };
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#0b1113] text-slate-100">
+    <div className="flex h-screen w-screen flex-col overflow-hidden bg-[var(--rl-bg-canvas)] text-slate-100">
       {/* Top Studio Header */}
-      <header className="flex h-12 shrink-0 items-center justify-between border-b border-[#1c2e34] bg-[#070b0c] px-3 gap-3">
+      <header className="flex h-12 shrink-0 items-center justify-between border-b border-[var(--rl-border)] bg-[var(--rl-bg-deep)] px-3 gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <div className="flex items-center gap-2 shrink-0">
             <img
-              src="/veridian-logo.jpg"
-              alt="Veridian Logo"
-              className="h-8 w-8 rounded-lg object-cover ring-1 ring-[#1ce783]/40 shadow-[0_0_14px_rgba(28,231,131,0.3)]"
+              src="/reqlab-logo.jpg"
+              alt="ReqLab Logo"
+              className="h-8 w-8 rounded-lg object-cover ring-1 ring-[var(--rl-accent)]/40 shadow-[0_0_14px_var(--rl-accent-glow)]"
             />
-            <span className="text-sm font-bold tracking-tight text-white">Veridian</span>
+            <span className="text-sm font-bold tracking-tight text-white">ReqLab</span>
             <span className="hidden sm:inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-300">
-              <GitBranch className="w-2.5 h-2.5" /> v1.0.0 OSS
+              <GitBranch className="w-2.5 h-2.5" /> v1.2.0 OSS
             </span>
           </div>
 
           {/* Workspace Switcher */}
-          <div className="hidden md:flex items-center gap-1 rounded-md border border-[#1c2e34] bg-[#10191c] px-2 py-1">
+          <div className="hidden md:flex items-center gap-1 rounded-md border border-[var(--rl-border)] bg-[var(--rl-bg-panel)] px-2 py-1">
             <Briefcase className="w-3.5 h-3.5 text-slate-400" />
             <select
               value={effectiveWorkspaceId}
@@ -1027,7 +1042,7 @@ export default function App() {
               className="bg-transparent text-xs font-medium text-slate-200 focus:outline-none cursor-pointer"
             >
               {workspaces.map((w) => (
-                <option key={w.id} value={w.id} className="bg-[#10191c]">
+                <option key={w.id} value={w.id} className="bg-[var(--rl-bg-panel)]">
                   {w.name}
                 </option>
               ))}
@@ -1044,8 +1059,39 @@ export default function App() {
         </div>
 
         <div className="flex items-center gap-2">
+          {/* Live 3-Theme Switcher */}
+          <div
+            className="hidden sm:flex items-center gap-1 rounded-md border border-[var(--rl-border)] bg-[var(--rl-bg-panel)] px-1.5 py-1"
+            title="Switch Studio Theme"
+          >
+            <Palette className="w-3.5 h-3.5 text-slate-400 mr-0.5" />
+            {(
+              [
+                { id: 'emerald', label: 'Emerald Pulse', dot: '#1ce783' },
+                { id: 'ember', label: 'Ember Orange', dot: '#ff6c37' },
+                { id: 'indigo', label: 'Midnight Indigo', dot: '#818cf8' },
+              ] as const
+            ).map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setTheme(t.id)}
+                title={t.label}
+                aria-label={`Switch to ${t.label} theme`}
+                className={`flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold transition cursor-pointer ${
+                  theme === t.id
+                    ? 'bg-[var(--rl-accent-soft)] text-white ring-1 ring-[var(--rl-accent)]/50'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: t.dot }} />
+                <span className="hidden xl:inline">{t.id === 'emerald' ? 'Emerald' : t.id === 'ember' ? 'Ember' : 'Indigo'}</span>
+              </button>
+            ))}
+          </div>
+
           {/* Active Environment Selector */}
-          <div className="flex items-center gap-1.5 rounded-md border border-[#1c2e34] bg-[#10191c] px-2.5 py-1">
+          <div className="flex items-center gap-1.5 rounded-md border border-[var(--rl-border)] bg-[var(--rl-bg-panel)] px-2.5 py-1">
             <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 hidden sm:inline">Env</span>
             <select
               value={activeEnv?.id || ''}
@@ -1055,7 +1101,7 @@ export default function App() {
               {environments
                 .filter((e) => e.scope === 'environment')
                 .map((e) => (
-                  <option key={e.id} value={e.id} className="bg-[#10191c] text-slate-200">
+                  <option key={e.id} value={e.id} className="bg-[var(--rl-bg-panel)] text-slate-200">
                     {e.name}
                   </option>
                 ))}
@@ -1065,9 +1111,9 @@ export default function App() {
           <button
             type="button"
             onClick={() => setImportOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#273f47] bg-slate-800/80 px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700 transition"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--rl-border-strong)] bg-slate-800/80 px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700 transition"
           >
-            <Upload className="w-3.5 h-3.5 text-[#1ce783]" />
+            <Upload className="w-3.5 h-3.5 text-[var(--rl-accent)]" />
             <span className="hidden sm:inline">Import</span>
           </button>
 
@@ -1080,11 +1126,11 @@ export default function App() {
               <LogIn className="w-3.5 h-3.5" /> Sign in with Google
             </button>
           ) : user ? (
-            <div className="flex items-center gap-2 rounded-md border border-[#1c2e34] bg-[#10191c] pl-2 pr-1.5 py-1">
+            <div className="flex items-center gap-2 rounded-md border border-[var(--rl-border)] bg-[var(--rl-bg-panel)] pl-2 pr-1.5 py-1">
               {user.photoURL ? (
                 <img src={user.photoURL} alt={user.displayName || 'User'} className="h-5 w-5 rounded-full" />
               ) : (
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#1ce783] text-[10px] font-bold">
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--rl-accent)] text-[10px] font-bold">
                   {(user.email || 'U')[0].toUpperCase()}
                 </span>
               )}
@@ -1238,8 +1284,8 @@ export default function App() {
           role="status"
           className={`fixed bottom-4 right-4 z-50 flex items-center gap-2 rounded-lg border px-4 py-2.5 text-xs font-medium shadow-xl ${
             toast.type === 'ok'
-              ? 'border-emerald-500/40 bg-[#10191c] text-emerald-300'
-              : 'border-rose-500/40 bg-[#10191c] text-rose-300'
+              ? 'border-emerald-500/40 bg-[var(--rl-bg-panel)] text-emerald-300'
+              : 'border-rose-500/40 bg-[var(--rl-bg-panel)] text-rose-300'
           }`}
         >
           {toast.type === 'ok' ? <CheckCircle2 className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}

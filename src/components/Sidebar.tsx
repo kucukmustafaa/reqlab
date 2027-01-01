@@ -162,7 +162,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         onClick={() => onOpenRequest(colId, node)}
         className={`group flex items-center justify-between rounded px-2 py-1.5 text-xs cursor-pointer transition ${
           isActive
-            ? 'bg-[#1ce783]/15 text-white border-l-2 border-[#1ce783]'
+            ? 'bg-[var(--rl-accent-soft)] text-white border-l-2 border-[var(--rl-accent)]'
             : 'text-slate-300 hover:bg-slate-800/60'
         }`}
         style={{ paddingLeft: `${depth * 12 + 12}px` }}
@@ -186,9 +186,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   return (
-    <aside className="flex h-full shrink-0 border-r border-[#1c2e34] bg-[#10191c]">
+    <aside className="flex h-full shrink-0 border-r border-[var(--rl-border)] bg-[var(--rl-bg-panel)]">
       {/* Left Activity Rail */}
-      <nav className="flex w-[64px] flex-col items-center gap-1 border-r border-[#1b2d33] bg-[#070b0c] py-2">
+      <nav className="flex w-[64px] flex-col items-center gap-1 border-r border-[var(--rl-border)] bg-[var(--rl-bg-deep)] py-2">
         {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
           const active = activeSection === id;
           return (
@@ -198,12 +198,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClick={() => onSelectSection(id)}
               className={`group relative flex w-[54px] flex-col items-center gap-1 rounded-md py-2 text-[10px] font-medium transition ${
                 active
-                  ? 'bg-[#1ce783]/15 text-[#1ce783]'
+                  ? 'bg-[var(--rl-accent-soft)] text-[var(--rl-accent)]'
                   : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200'
               }`}
               title={label}
             >
-              {active && <span className="absolute left-0 top-1.5 bottom-1.5 w-[2.5px] rounded-r bg-[#1ce783]" />}
+              {active && <span className="absolute left-0 top-1.5 bottom-1.5 w-[2.5px] rounded-r bg-[var(--rl-accent)]" />}
               <Icon className="w-4 h-4" />
               <span className="leading-none truncate max-w-[50px]">{label}</span>
             </button>
@@ -216,17 +216,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <div className="flex w-[264px] flex-col overflow-hidden">
           {activeSection === 'collections' ? (
             <>
-              <div className="flex items-center justify-between border-b border-[#1c2e34] px-3 py-2.5">
+              <div className="flex items-center justify-between border-b border-[var(--rl-border)] px-3 py-2.5">
                 <span className="text-xs font-semibold uppercase tracking-wider text-slate-300">Collections</span>
                 <button
                   type="button"
                   onClick={onCreateCollection}
-                  className="inline-flex items-center gap-1 rounded bg-[#1ce783] px-2 py-1 text-[11px] font-bold text-[#04140c] hover:bg-[#3bf096] transition"
+                  className="inline-flex items-center gap-1 rounded bg-[var(--rl-accent)] px-2 py-1 text-[11px] font-bold text-[var(--rl-accent-fg)] hover:bg-[var(--rl-accent-hover)] transition"
                 >
                   <Plus className="w-3 h-3" /> New
                 </button>
               </div>
-              <div className="p-2 border-b border-[#1b2d33]/80">
+              <div className="p-2 border-b border-[var(--rl-border)]/80">
                 <div className="relative">
                   <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-2" />
                   <input
@@ -234,7 +234,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Filter collections & endpoints..."
-                    className="w-full rounded-md border border-[#1c2e34] bg-[#0b1113] pl-8 pr-2.5 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:border-[#1ce783] focus:outline-none"
+                    className="w-full rounded-md border border-[var(--rl-border)] bg-[var(--rl-bg-canvas)] pl-8 pr-2.5 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:border-[var(--rl-accent)] focus:outline-none"
                   />
                 </div>
               </div>
@@ -242,7 +242,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 {collections.map((col) => {
                   const isOpen = expanded[col.id] ?? true;
                   return (
-                    <div key={col.id} className="rounded-md border border-[#1b2d33]/80 bg-[#0b1113]/60">
+                    <div key={col.id} className="rounded-md border border-[var(--rl-border)]/80 bg-[var(--rl-bg-canvas)]/60">
                       <div
                         className="group flex items-center justify-between px-2 py-2 cursor-pointer hover:bg-slate-800/50 rounded-t-md"
                         onClick={() => toggle(col.id)}
@@ -305,7 +305,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </>
           ) : (
             <>
-              <div className="flex items-center justify-between border-b border-[#1c2e34] px-3 py-2.5">
+              <div className="flex items-center justify-between border-b border-[var(--rl-border)] px-3 py-2.5">
                 <span className="text-xs font-semibold uppercase tracking-wider text-slate-300">History</span>
                 {history.length > 0 && (
                   <button
@@ -328,7 +328,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       key={h.id}
                       type="button"
                       onClick={() => onOpenHistoryEntry(h)}
-                      className="w-full text-left rounded-md border border-[#1b2d33]/70 bg-[#0b1113]/70 p-2 hover:border-[#273f47] hover:bg-slate-800/50 transition"
+                      className="w-full text-left rounded-md border border-[var(--rl-border)]/70 bg-[var(--rl-bg-canvas)]/70 p-2 hover:border-[var(--rl-border-strong)] hover:bg-slate-800/50 transition"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className={`font-mono text-[10px] font-bold ${methodBadgeColor(h.method)}`}>

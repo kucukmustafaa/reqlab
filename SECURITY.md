@@ -8,7 +8,7 @@
 
 ## Reporting a Vulnerability
 
-If you discover a security vulnerability in **Veridian**, please **do not** open a public GitHub issue.
+If you discover a security vulnerability in **ReqLab**, please **do not** open a public GitHub issue.
 
 Instead, report it privately via GitHub Security Advisories:
 - Go to **Security → Advisories → Report a vulnerability** in the repository.

@@ -1,5 +1,5 @@
 name: Bug Report
-description: Report a bug in Veridian (Web, Desktop, or CLI)
+description: Report a bug in ReqLab (Web, Desktop, or CLI)
 title: "[Bug]: "
 labels: ["bug", "triage"]
 body:
@@ -27,7 +27,7 @@ body:
     attributes:
       label: Steps to Reproduce
       placeholder: |
-        1. Open Veridian...
+        1. Open ReqLab...
         2. Send request to...
         3. Observe error...
     validations:
@@ -35,5 +35,5 @@ body:
   - type: input
     id: version
     attributes:
-      label: Veridian Version
+      label: ReqLab Version
       placeholder: v1.1.0

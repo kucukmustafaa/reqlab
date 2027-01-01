@@ -109,7 +109,7 @@ export const RequestBuilder: React.FC<RequestBuilderProps> = ({
   const wsRef = useRef<WebSocket | null>(null);
   const sseRef = useRef<EventSource | null>(null);
   const [wsConnected, setWsConnected] = useState(false);
-  const [wsMessage, setWsMessage] = useState('{"type":"ping","text":"Hello from Veridian"}');
+  const [wsMessage, setWsMessage] = useState('{"type":"ping","text":"Hello from ReqLab"}');
   const [wsLog, setWsLog] = useState<Array<{ id: string; dir: 'in' | 'out' | 'sys'; data: string; ts: string }>>([]);
   const [sseConnected, setSseConnected] = useState(false);
   const [sseEvents, setSseEvents] = useState<Array<{ id: string; event: string; data: string; ts: string }>>([]);
@@ -154,13 +154,13 @@ export const RequestBuilder: React.FC<RequestBuilderProps> = ({
 
   if (!activeTab || !req) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center bg-[#0b1113] text-slate-400 gap-4">
+      <div className="flex flex-1 flex-col items-center justify-center bg-[var(--rl-bg-canvas)] text-slate-400 gap-4">
         <p className="text-sm">No open request tabs.</p>
         <div className="flex gap-2">
           <button
             type="button"
             onClick={() => onNewTab('http')}
-            className="rounded-md bg-[#1ce783] px-4 py-2 text-xs font-bold text-[#04140c] hover:bg-[#3bf096]"
+            className="rounded-md bg-[var(--rl-accent)] px-4 py-2 text-xs font-bold text-[var(--rl-accent-fg)] hover:bg-[var(--rl-accent-hover)]"
           >
             + New HTTP Request
           </button>
@@ -280,18 +280,18 @@ export const RequestBuilder: React.FC<RequestBuilderProps> = ({
   const failedCount = resp?.testResults?.filter((t) => !t.passed).length ?? 0;
 
   return (
-    <div className="flex flex-1 flex-col overflow-hidden bg-[#0b1113]">
+    <div className="flex flex-1 flex-col overflow-hidden bg-[var(--rl-bg-canvas)]">
       {/* Open Request Tabs Strip */}
-      <div className="flex items-center border-b border-[#1c2e34] bg-[#10191c] overflow-x-auto">
+      <div className="flex items-center border-b border-[var(--rl-border)] bg-[var(--rl-bg-panel)] overflow-x-auto">
         {tabs.map((t) => {
           const isCurrent = t.tabId === activeTab.tabId;
           return (
             <div
               key={t.tabId}
               onClick={() => onSelectTab(t.tabId)}
-              className={`group flex items-center gap-2 border-r border-[#1b2d33]/90 px-3 py-2 text-xs cursor-pointer shrink-0 max-w-[210px] transition ${
+              className={`group flex items-center gap-2 border-r border-[var(--rl-border)]/90 px-3 py-2 text-xs cursor-pointer shrink-0 max-w-[210px] transition ${
                 isCurrent
-                  ? 'bg-[#0b1113] text-white border-t-2 border-t-[#1ce783]'
+                  ? 'bg-[var(--rl-bg-canvas)] text-white border-t-2 border-t-[var(--rl-accent)]'
                   : 'text-slate-400 hover:bg-slate-800/40 hover:text-slate-200 border-t-2 border-t-transparent'
               }`}
             >
@@ -299,7 +299,7 @@ export const RequestBuilder: React.FC<RequestBuilderProps> = ({
                 {methodShortLabel(t.request.method, t.request.protocol)}
               </span>
               <span className="truncate">{t.request.name || 'Untitled'}</span>
-              {t.isDirty && <span className="h-1.5 w-1.5 rounded-full bg-[#1ce783] shrink-0" title="Unsaved changes" />}
+              {t.isDirty && <span className="h-1.5 w-1.5 rounded-full bg-[var(--rl-accent)] shrink-0" title="Unsaved changes" />}
               <button
                 type="button"
                 onClick={(e) => { e.stopPropagation(); onCloseTab(t.tabId); }}
@@ -348,7 +348,7 @@ export const RequestBuilder: React.FC<RequestBuilderProps> = ({
       </div>
 
       {/* Request Title & Protocol Bar */}
-      <div className="flex items-center justify-between gap-3 border-b border-[#1b2d33]/80 px-4 py-2 bg-[#0d1518]">
+      <div className="flex items-center justify-between gap-3 border-b border-[var(--rl-border)]/80 px-4 py-2 bg-[var(--rl-bg-sub)]">
         <div className="flex items-center gap-2 min-w-0 flex-1">
           <input
             type="text"
@@ -366,7 +366,7 @@ export const RequestBuilder: React.FC<RequestBuilderProps> = ({
                 bodyMode: p === 'graphql' ? 'graphql' : req.bodyMode,
               });
             }}
-            className="rounded border border-[#253c44] bg-slate-900 px-2 py-0.5 text-[11px] font-medium text-slate-300 focus:border-[#1ce783] focus:outline-none"
+            className="rounded border border-[var(--rl-border-strong)] bg-slate-900 px-2 py-0.5 text-[11px] font-medium text-slate-300 focus:border-[var(--rl-accent)] focus:outline-none"
           >
             <option value="http">HTTP / REST</option>
             <option value="graphql">GraphQL</option>
@@ -378,32 +378,32 @@ export const RequestBuilder: React.FC<RequestBuilderProps> = ({
         <button
           type="button"
           onClick={() => onSave(activeTab.tabId)}
-          className="inline-flex items-center gap-1.5 rounded-md border border-[#273f47] bg-slate-800/80 px-3 py-1 text-xs font-medium text-slate-200 hover:bg-slate-700 hover:text-white transition"
+          className="inline-flex items-center gap-1.5 rounded-md border border-[var(--rl-border-strong)] bg-slate-800/80 px-3 py-1 text-xs font-medium text-slate-200 hover:bg-slate-700 hover:text-white transition"
         >
-          <Save className="w-3.5 h-3.5 text-[#1ce783]" />
+          <Save className="w-3.5 h-3.5 text-[var(--rl-accent)]" />
           {activeTab.isDirty ? 'Save*' : 'Save'}
         </button>
       </div>
 
       {/* URL Command Bar */}
-      <div className="px-4 py-2.5 border-b border-[#1c2e34] bg-[#0b1113]">
+      <div className="px-4 py-2.5 border-b border-[var(--rl-border)] bg-[var(--rl-bg-canvas)]">
         <div className="flex items-center gap-2">
-          <div className="flex flex-1 items-center rounded-lg border border-[#253c44] bg-[#142024] focus-within:border-[#1ce783] overflow-hidden">
+          <div className="flex flex-1 items-center rounded-lg border border-[var(--rl-border-strong)] bg-[var(--rl-bg-input)] focus-within:border-[var(--rl-accent)] overflow-hidden">
             {req.protocol === 'http' && (
               <select
                 value={req.method}
                 onChange={(e) => update({ method: e.target.value })}
-                className={`bg-transparent px-3 py-2 font-mono text-xs font-bold border-r border-[#253c44] focus:outline-none cursor-pointer ${methodBadgeColor(req.method)}`}
+                className={`bg-transparent px-3 py-2 font-mono text-xs font-bold border-r border-[var(--rl-border-strong)] focus:outline-none cursor-pointer ${methodBadgeColor(req.method)}`}
               >
                 {HTTP_METHODS.map((m) => (
-                  <option key={m} value={m} className="bg-[#142024] text-slate-200">
+                  <option key={m} value={m} className="bg-[var(--rl-bg-input)] text-slate-200">
                     {m}
                   </option>
                 ))}
               </select>
             )}
             {req.protocol !== 'http' && (
-              <span className={`px-3 py-2 font-mono text-xs font-bold border-r border-[#253c44] ${methodBadgeColor(req.method, req.protocol)}`}>
+              <span className={`px-3 py-2 font-mono text-xs font-bold border-r border-[var(--rl-border-strong)] ${methodBadgeColor(req.method, req.protocol)}`}>
                 {req.protocol.toUpperCase()}
               </span>
             )}
@@ -448,7 +448,7 @@ export const RequestBuilder: React.FC<RequestBuilderProps> = ({
               type="button"
               disabled={activeTab.isSending}
               onClick={() => onSend(activeTab.tabId)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#1ce783] px-5 py-2 text-xs font-bold text-[#04140c] hover:bg-[#3bf096] shadow-[0_0_16px_rgba(28,231,131,0.22)] disabled:opacity-60 transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--rl-accent)] px-5 py-2 text-xs font-bold text-[var(--rl-accent-fg)] hover:bg-[var(--rl-accent-hover)] shadow-[0_0_16px_var(--rl-accent-glow)] disabled:opacity-60 transition cursor-pointer"
             >
               <Send className="w-3.5 h-3.5" />
               {activeTab.isSending ? 'Sending...' : 'Send'}
@@ -457,7 +457,7 @@ export const RequestBuilder: React.FC<RequestBuilderProps> = ({
         </div>
         {req.url.includes('{{') && (
           <div className="mt-1.5 flex items-center gap-1.5 text-[11px] text-slate-400 font-mono truncate">
-            <span className="rounded bg-[#00d4ff]/15 px-1.5 py-0.5 text-[10px] text-[#00d4ff]">Resolved</span>
+            <span className="rounded bg-[var(--rl-accent-soft)] px-1.5 py-0.5 text-[10px] text-[var(--rl-secondary)]">Resolved</span>
             <span className="truncate">{resolvedUrlPreview}</span>
           </div>
         )}
@@ -466,7 +466,7 @@ export const RequestBuilder: React.FC<RequestBuilderProps> = ({
       {/* Main Split Area: WebSocket / SSE Mode vs HTTP / GraphQL Split */}
       {req.protocol === 'ws' ? (
         <div className="flex-1 flex flex-col overflow-hidden p-4 gap-3">
-          <div className="rounded-lg border border-[#1c2e34] bg-[#10191c] p-3 space-y-2">
+          <div className="rounded-lg border border-[var(--rl-border)] bg-[var(--rl-bg-panel)] p-3 space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-slate-200">Compose WebSocket Message</span>
               <button
@@ -482,12 +482,12 @@ export const RequestBuilder: React.FC<RequestBuilderProps> = ({
               value={wsMessage}
               onChange={(e) => setWsMessage(e.target.value)}
               rows={3}
-              className="w-full rounded border border-[#1c2e34] bg-[#0b1113] p-2.5 font-mono text-xs text-slate-200 focus:border-cyan-500 focus:outline-none"
+              className="w-full rounded border border-[var(--rl-border)] bg-[var(--rl-bg-canvas)] p-2.5 font-mono text-xs text-slate-200 focus:border-cyan-500 focus:outline-none"
             />
           </div>
 
-          <div className="flex-1 flex flex-col rounded-lg border border-[#1c2e34] bg-[#10191c] overflow-hidden">
-            <div className="flex items-center justify-between border-b border-[#1c2e34] px-3 py-2">
+          <div className="flex-1 flex flex-col rounded-lg border border-[var(--rl-border)] bg-[var(--rl-bg-panel)] overflow-hidden">
+            <div className="flex items-center justify-between border-b border-[var(--rl-border)] px-3 py-2">
               <span className="text-xs font-semibold text-slate-300">
                 Live Messages ({wsLog.length})
               </span>
@@ -500,9 +500,9 @@ export const RequestBuilder: React.FC<RequestBuilderProps> = ({
                 <p className="text-slate-500 text-center py-8">Click Connect to open a live WebSocket session.</p>
               ) : (
                 wsLog.map((m) => (
-                  <div key={m.id} className="flex items-start gap-2 rounded bg-[#0b1113] px-2.5 py-1.5 border border-[#1b2d33]/80">
+                  <div key={m.id} className="flex items-start gap-2 rounded bg-[var(--rl-bg-canvas)] px-2.5 py-1.5 border border-[var(--rl-border)]/80">
                     <span className={`shrink-0 font-bold text-[10px] px-1.5 py-0.5 rounded ${
-                      m.dir === 'out' ? 'bg-amber-500/15 text-[#00d4ff]' : m.dir === 'in' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-slate-700 text-slate-300'
+                      m.dir === 'out' ? 'bg-amber-500/15 text-[var(--rl-secondary)]' : m.dir === 'in' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-slate-700 text-slate-300'
                     }`}>
                       {m.dir === 'out' ? 'SENT' : m.dir === 'in' ? 'RECV' : 'SYS'}
                     </span>
@@ -516,8 +516,8 @@ export const RequestBuilder: React.FC<RequestBuilderProps> = ({
         </div>
       ) : req.protocol === 'sse' ? (
         <div className="flex-1 flex flex-col overflow-hidden p-4">
-          <div className="flex-1 flex flex-col rounded-lg border border-[#1c2e34] bg-[#10191c] overflow-hidden">
-            <div className="flex items-center justify-between border-b border-[#1c2e34] px-3 py-2">
+          <div className="flex-1 flex flex-col rounded-lg border border-[var(--rl-border)] bg-[var(--rl-bg-panel)] overflow-hidden">
+            <div className="flex items-center justify-between border-b border-[var(--rl-border)] px-3 py-2">
               <div className="flex items-center gap-2">
                 <span className={`h-2 w-2 rounded-full ${sseConnected ? 'bg-teal-400 animate-pulse' : 'bg-slate-600'}`} />
                 <span className="text-xs font-semibold text-slate-200">
@@ -535,7 +535,7 @@ export const RequestBuilder: React.FC<RequestBuilderProps> = ({
                 </p>
               ) : (
                 sseEvents.map((ev) => (
-                  <div key={ev.id} className="rounded border border-[#1c2e34] bg-[#0b1113] p-2.5">
+                  <div key={ev.id} className="rounded border border-[var(--rl-border)] bg-[var(--rl-bg-canvas)] p-2.5">
                     <div className="flex items-center justify-between text-[11px] mb-1">
                       <span className="rounded bg-teal-500/15 px-1.5 py-0.5 font-semibold text-teal-300">
                         event: {ev.event}
@@ -552,8 +552,8 @@ export const RequestBuilder: React.FC<RequestBuilderProps> = ({
       ) : (
         <div className="flex-1 flex flex-col overflow-hidden">
           {/* Upper Pane: Request Config */}
-          <div className="flex flex-col border-b border-[#1c2e34] h-[44%] min-h-[220px] overflow-hidden">
-            <div className="flex items-center gap-1 border-b border-[#1b2d33]/90 px-4 bg-[#10191c]/60 overflow-x-auto">
+          <div className="flex flex-col border-b border-[var(--rl-border)] h-[44%] min-h-[220px] overflow-hidden">
+            <div className="flex items-center gap-1 border-b border-[var(--rl-border)]/90 px-4 bg-[var(--rl-bg-panel)]/60 overflow-x-auto">
               {[
                 { id: 'params', label: `Params${req.params.length ? ` (${req.params.filter((p) => p.enabled).length})` : ''}` },
                 { id: 'auth', label: `Auth${req.auth?.type && req.auth.type !== 'none' ? ' •' : ''}` },
@@ -569,7 +569,7 @@ export const RequestBuilder: React.FC<RequestBuilderProps> = ({
                   onClick={() => setReqTab(t.id as typeof reqTab)}
                   className={`px-3 py-2 text-xs font-medium border-b-2 transition whitespace-nowrap ${
                     reqTab === t.id
-                      ? 'border-[#1ce783] text-white'
+                      ? 'border-[var(--rl-accent)] text-white'
                       : 'border-transparent text-slate-400 hover:text-slate-200'
                   }`}
                 >
@@ -606,7 +606,7 @@ export const RequestBuilder: React.FC<RequestBuilderProps> = ({
                     <select
                       value={req.auth?.type || 'none'}
                       onChange={(e) => updateAuth({ type: e.target.value as RequestAuth['type'] })}
-                      className="w-full rounded-md border border-[#273f47] bg-[#142024] px-3 py-2 text-xs text-slate-100 focus:border-[#1ce783] focus:outline-none"
+                      className="w-full rounded-md border border-[var(--rl-border-strong)] bg-[var(--rl-bg-input)] px-3 py-2 text-xs text-slate-100 focus:border-[var(--rl-accent)] focus:outline-none"
                     >
                       <option value="inherit">Inherit auth from parent collection</option>
                       <option value="none">No Auth</option>
@@ -625,7 +625,7 @@ export const RequestBuilder: React.FC<RequestBuilderProps> = ({
                         value={req.auth.bearerToken || ''}
                         onChange={(e) => updateAuth({ bearerToken: e.target.value })}
                         placeholder="{{apiToken}}"
-                        className="w-full rounded-md border border-[#273f47] bg-[#142024] px-3 py-2 font-mono text-xs text-slate-100 focus:border-[#1ce783] focus:outline-none"
+                        className="w-full rounded-md border border-[var(--rl-border-strong)] bg-[var(--rl-bg-input)] px-3 py-2 font-mono text-xs text-slate-100 focus:border-[var(--rl-accent)] focus:outline-none"
                       />
                     </div>
                   )}
@@ -638,7 +638,7 @@ export const RequestBuilder: React.FC<RequestBuilderProps> = ({
                           type="text"
                           value={req.auth.basicUsername || ''}
                           onChange={(e) => updateAuth({ basicUsername: e.target.value })}
-                          className="w-full rounded-md border border-[#273f47] bg-[#142024] px-3 py-2 font-mono text-xs text-slate-100 focus:border-[#1ce783] focus:outline-none"
+                          className="w-full rounded-md border border-[var(--rl-border-strong)] bg-[var(--rl-bg-input)] px-3 py-2 font-mono text-xs text-slate-100 focus:border-[var(--rl-accent)] focus:outline-none"
                         />
                       </div>
                       <div>
@@ -647,7 +647,7 @@ export const RequestBuilder: React.FC<RequestBuilderProps> = ({
                           type="password"
                           value={req.auth.basicPassword || ''}
                           onChange={(e) => updateAuth({ basicPassword: e.target.value })}
-                          className="w-full rounded-md border border-[#273f47] bg-[#142024] px-3 py-2 font-mono text-xs text-slate-100 focus:border-[#1ce783] focus:outline-none"
+                          className="w-full rounded-md border border-[var(--rl-border-strong)] bg-[var(--rl-bg-input)] px-3 py-2 font-mono text-xs text-slate-100 focus:border-[var(--rl-accent)] focus:outline-none"
                         />
                       </div>
                     </div>
@@ -661,7 +661,7 @@ export const RequestBuilder: React.FC<RequestBuilderProps> = ({
                           type="text"
                           value={req.auth.apiKeyName || 'X-API-Key'}
                           onChange={(e) => updateAuth({ apiKeyName: e.target.value })}
-                          className="w-full rounded-md border border-[#273f47] bg-[#142024] px-3 py-2 font-mono text-xs text-slate-100 focus:border-[#1ce783] focus:outline-none"
+                          className="w-full rounded-md border border-[var(--rl-border-strong)] bg-[var(--rl-bg-input)] px-3 py-2 font-mono text-xs text-slate-100 focus:border-[var(--rl-accent)] focus:outline-none"
                         />
                       </div>
                       <div>
@@ -670,7 +670,7 @@ export const RequestBuilder: React.FC<RequestBuilderProps> = ({
                           type="text"
                           value={req.auth.apiKeyValue || ''}
                           onChange={(e) => updateAuth({ apiKeyValue: e.target.value })}
-                          className="w-full rounded-md border border-[#273f47] bg-[#142024] px-3 py-2 font-mono text-xs text-slate-100 focus:border-[#1ce783] focus:outline-none"
+                          className="w-full rounded-md border border-[var(--rl-border-strong)] bg-[var(--rl-bg-input)] px-3 py-2 font-mono text-xs text-slate-100 focus:border-[var(--rl-accent)] focus:outline-none"
                         />
                       </div>
                       <div>
@@ -678,7 +678,7 @@ export const RequestBuilder: React.FC<RequestBuilderProps> = ({
                         <select
                           value={req.auth.apiKeyIn || 'header'}
                           onChange={(e) => updateAuth({ apiKeyIn: e.target.value as 'header' | 'query' })}
-                          className="w-full rounded-md border border-[#273f47] bg-[#142024] px-3 py-2 text-xs text-slate-100 focus:border-[#1ce783] focus:outline-none"
+                          className="w-full rounded-md border border-[var(--rl-border-strong)] bg-[var(--rl-bg-input)] px-3 py-2 text-xs text-slate-100 focus:border-[var(--rl-accent)] focus:outline-none"
                         >
                           <option value="header">Header</option>
                           <option value="query">Query Params</option>
@@ -696,7 +696,7 @@ export const RequestBuilder: React.FC<RequestBuilderProps> = ({
                           value={req.auth.oauth2Token || ''}
                           onChange={(e) => updateAuth({ oauth2Token: e.target.value })}
                           placeholder="ya29.a0..."
-                          className="w-full rounded-md border border-[#273f47] bg-[#142024] px-3 py-2 font-mono text-xs text-slate-100 focus:border-[#1ce783] focus:outline-none"
+                          className="w-full rounded-md border border-[var(--rl-border-strong)] bg-[var(--rl-bg-input)] px-3 py-2 font-mono text-xs text-slate-100 focus:border-[var(--rl-accent)] focus:outline-none"
                         />
                       </div>
                       <div>
@@ -705,7 +705,7 @@ export const RequestBuilder: React.FC<RequestBuilderProps> = ({
                           type="text"
                           value={req.auth.oauth2HeaderPrefix || 'Bearer'}
                           onChange={(e) => updateAuth({ oauth2HeaderPrefix: e.target.value })}
-                          className="w-full rounded-md border border-[#273f47] bg-[#142024] px-3 py-2 font-mono text-xs text-slate-100 focus:border-[#1ce783] focus:outline-none"
+                          className="w-full rounded-md border border-[var(--rl-border-strong)] bg-[var(--rl-bg-input)] px-3 py-2 font-mono text-xs text-slate-100 focus:border-[var(--rl-accent)] focus:outline-none"
                         />
                       </div>
                     </div>
@@ -724,7 +724,7 @@ export const RequestBuilder: React.FC<RequestBuilderProps> = ({
                             name="bodyMode"
                             checked={req.bodyMode === mode}
                             onChange={() => update({ bodyMode: mode })}
-                            className="accent-[#1ce783]"
+                            className="accent-[var(--rl-accent)]"
                           />
                           {mode}
                         </label>
@@ -736,7 +736,7 @@ export const RequestBuilder: React.FC<RequestBuilderProps> = ({
                         <select
                           value={req.bodyRawLang}
                           onChange={(e) => update({ bodyRawLang: e.target.value as ApiRequestItem['bodyRawLang'] })}
-                          className="rounded border border-[#273f47] bg-[#142024] px-2 py-1 text-xs text-[#1ce783] font-semibold focus:outline-none"
+                          className="rounded border border-[var(--rl-border-strong)] bg-[var(--rl-bg-input)] px-2 py-1 text-xs text-[var(--rl-accent)] font-semibold focus:outline-none"
                         >
                           <option value="json">JSON</option>
                           <option value="xml">XML</option>
@@ -767,7 +767,7 @@ export const RequestBuilder: React.FC<RequestBuilderProps> = ({
                       onChange={(e) => update({ bodyRaw: e.target.value })}
                       rows={7}
                       spellCheck={false}
-                      className="flex-1 w-full rounded-md border border-[#1c2e34] bg-[#142024] p-3 font-mono text-xs text-slate-100 focus:border-[#1ce783] focus:outline-none"
+                      className="flex-1 w-full rounded-md border border-[var(--rl-border)] bg-[var(--rl-bg-input)] p-3 font-mono text-xs text-slate-100 focus:border-[var(--rl-accent)] focus:outline-none"
                     />
                   )}
 
@@ -780,7 +780,7 @@ export const RequestBuilder: React.FC<RequestBuilderProps> = ({
                           onChange={(e) => update({ graphqlQuery: e.target.value })}
                           rows={6}
                           spellCheck={false}
-                          className="flex-1 w-full rounded-md border border-[#1c2e34] bg-[#142024] p-2.5 font-mono text-xs text-pink-200 focus:border-[#1ce783] focus:outline-none"
+                          className="flex-1 w-full rounded-md border border-[var(--rl-border)] bg-[var(--rl-bg-input)] p-2.5 font-mono text-xs text-pink-200 focus:border-[var(--rl-accent)] focus:outline-none"
                         />
                       </div>
                       <div className="flex flex-col">
@@ -790,7 +790,7 @@ export const RequestBuilder: React.FC<RequestBuilderProps> = ({
                           onChange={(e) => update({ graphqlVariables: e.target.value })}
                           rows={6}
                           spellCheck={false}
-                          className="flex-1 w-full rounded-md border border-[#1c2e34] bg-[#142024] p-2.5 font-mono text-xs text-slate-200 focus:border-[#1ce783] focus:outline-none"
+                          className="flex-1 w-full rounded-md border border-[var(--rl-border)] bg-[var(--rl-bg-input)] p-2.5 font-mono text-xs text-slate-200 focus:border-[var(--rl-accent)] focus:outline-none"
                         />
                       </div>
                     </div>
@@ -824,7 +824,7 @@ export const RequestBuilder: React.FC<RequestBuilderProps> = ({
                     rows={7}
                     spellCheck={false}
                     placeholder="// Runs before the request is sent. Full pm.* API supported."
-                    className="flex-1 rounded-md border border-[#1c2e34] bg-[#142024] p-3 font-mono text-xs text-emerald-200 focus:border-[#1ce783] focus:outline-none"
+                    className="flex-1 rounded-md border border-[var(--rl-border)] bg-[var(--rl-bg-input)] p-3 font-mono text-xs text-emerald-200 focus:border-[var(--rl-accent)] focus:outline-none"
                   />
                   <div className="w-full md:w-48 shrink-0 space-y-1.5">
                     <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Snippets</p>
@@ -833,7 +833,7 @@ export const RequestBuilder: React.FC<RequestBuilderProps> = ({
                         key={s.label}
                         type="button"
                         onClick={() => update({ preRequestScript: `${req.preRequestScript ? req.preRequestScript + '\n' : ''}${s.code}` })}
-                        className="w-full text-left rounded border border-[#1c2e34] bg-slate-900/70 px-2.5 py-1.5 text-xs text-slate-300 hover:border-[#1ce783] hover:text-white transition"
+                        className="w-full text-left rounded border border-[var(--rl-border)] bg-slate-900/70 px-2.5 py-1.5 text-xs text-slate-300 hover:border-[var(--rl-accent)] hover:text-white transition"
                       >
                         + {s.label}
                       </button>
@@ -850,7 +850,7 @@ export const RequestBuilder: React.FC<RequestBuilderProps> = ({
                     rows={7}
                     spellCheck={false}
                     placeholder='// Runs after response arrives. Example:\npm.test("Status is 200", () => pm.response.to.have.status(200));'
-                    className="flex-1 rounded-md border border-[#1c2e34] bg-[#142024] p-3 font-mono text-xs text-sky-200 focus:border-[#1ce783] focus:outline-none"
+                    className="flex-1 rounded-md border border-[var(--rl-border)] bg-[var(--rl-bg-input)] p-3 font-mono text-xs text-sky-200 focus:border-[var(--rl-accent)] focus:outline-none"
                   />
                   <div className="w-full md:w-52 shrink-0 space-y-1.5">
                     <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Test Snippets</p>
@@ -859,7 +859,7 @@ export const RequestBuilder: React.FC<RequestBuilderProps> = ({
                         key={s.label}
                         type="button"
                         onClick={() => update({ testScript: `${req.testScript ? req.testScript + '\n\n' : ''}${s.code}` })}
-                        className="w-full text-left rounded border border-[#1c2e34] bg-slate-900/70 px-2.5 py-1.5 text-xs text-slate-300 hover:border-[#1ce783] hover:text-white transition"
+                        className="w-full text-left rounded border border-[var(--rl-border)] bg-slate-900/70 px-2.5 py-1.5 text-xs text-slate-300 hover:border-[var(--rl-accent)] hover:text-white transition"
                       >
                         + {s.label}
                       </button>
@@ -879,7 +879,7 @@ export const RequestBuilder: React.FC<RequestBuilderProps> = ({
                           onClick={() => setCodeLang(l.id)}
                           className={`rounded px-2.5 py-1 text-xs font-medium transition ${
                             codeLang === l.id
-                              ? 'bg-[#1ce783] text-[#04140c] font-bold'
+                              ? 'bg-[var(--rl-accent)] text-[var(--rl-accent-fg)] font-bold'
                               : 'bg-slate-800/80 text-slate-300 hover:bg-slate-700'
                           }`}
                         >
@@ -896,7 +896,7 @@ export const RequestBuilder: React.FC<RequestBuilderProps> = ({
                       {copiedKey === 'code' ? 'Copied' : 'Copy Code'}
                     </button>
                   </div>
-                  <pre className="rounded-md border border-[#1c2e34] bg-[#142024] p-3 font-mono text-xs text-slate-200 overflow-x-auto whitespace-pre-wrap">
+                  <pre className="rounded-md border border-[var(--rl-border)] bg-[var(--rl-bg-input)] p-3 font-mono text-xs text-slate-200 overflow-x-auto whitespace-pre-wrap">
                     {codeSnippet}
                   </pre>
                 </div>
@@ -905,8 +905,8 @@ export const RequestBuilder: React.FC<RequestBuilderProps> = ({
           </div>
 
           {/* Lower Pane: Response Inspector */}
-          <div className="flex-1 flex flex-col overflow-hidden bg-[#070b0c]">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1c2e34] px-4 py-1.5 bg-[#10191c]">
+          <div className="flex-1 flex flex-col overflow-hidden bg-[var(--rl-bg-deep)]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--rl-border)] px-4 py-1.5 bg-[var(--rl-bg-panel)]">
               <div className="flex items-center gap-1 overflow-x-auto">
                 {[
                   { id: 'pretty', label: 'Pretty' },
@@ -926,7 +926,7 @@ export const RequestBuilder: React.FC<RequestBuilderProps> = ({
                     onClick={() => setResTab(t.id as typeof resTab)}
                     className={`px-2.5 py-1.5 text-xs font-medium border-b-2 transition whitespace-nowrap ${
                       resTab === t.id
-                        ? 'border-[#1ce783] text-white'
+                        ? 'border-[var(--rl-accent)] text-white'
                         : 'border-transparent text-slate-400 hover:text-slate-200'
                     }`}
                   >
@@ -1008,7 +1008,7 @@ export const RequestBuilder: React.FC<RequestBuilderProps> = ({
                         value={responseSearch}
                         onChange={(e) => setResponseSearch(e.target.value)}
                         placeholder="Filter lines in response..."
-                        className="w-full rounded border border-[#1c2e34] bg-[#10191c] pl-8 pr-2 py-1 text-xs text-slate-200 focus:border-[#1ce783] focus:outline-none"
+                        className="w-full rounded border border-[var(--rl-border)] bg-[var(--rl-bg-panel)] pl-8 pr-2 py-1 text-xs text-slate-200 focus:border-[var(--rl-accent)] focus:outline-none"
                       />
                     </div>
                     {resp.timing && (
@@ -1018,12 +1018,12 @@ export const RequestBuilder: React.FC<RequestBuilderProps> = ({
                       </div>
                     )}
                   </div>
-                  <pre className="rounded-md border border-[#1b2d33]/90 bg-[#0b1113] p-3 font-mono text-xs text-emerald-200/95 overflow-x-auto whitespace-pre-wrap break-words leading-relaxed">
+                  <pre className="rounded-md border border-[var(--rl-border)]/90 bg-[var(--rl-bg-canvas)] p-3 font-mono text-xs text-emerald-200/95 overflow-x-auto whitespace-pre-wrap break-words leading-relaxed">
                     {filteredPrettyBody}
                   </pre>
                 </div>
               ) : resTab === 'raw' ? (
-                <pre className="rounded-md border border-[#1c2e34] bg-[#0b1113] p-3 font-mono text-xs text-slate-200 overflow-x-auto whitespace-pre-wrap break-all">
+                <pre className="rounded-md border border-[var(--rl-border)] bg-[var(--rl-bg-canvas)] p-3 font-mono text-xs text-slate-200 overflow-x-auto whitespace-pre-wrap break-all">
                   {resp.body}
                 </pre>
               ) : resTab === 'preview' ? (
@@ -1031,28 +1031,28 @@ export const RequestBuilder: React.FC<RequestBuilderProps> = ({
                   <img
                     src={`data:${resp.contentType};base64,${resp.body}`}
                     alt="Response preview"
-                    className="max-h-full rounded border border-[#1c2e34]"
+                    className="max-h-full rounded border border-[var(--rl-border)]"
                   />
                 ) : (
                   <iframe
                     title="Response HTML Preview"
                     sandbox=""
                     srcDoc={resp.body}
-                    className="w-full h-full min-h-[220px] rounded border border-[#1c2e34] bg-white"
+                    className="w-full h-full min-h-[220px] rounded border border-[var(--rl-border)] bg-white"
                   />
                 )
               ) : resTab === 'headers' ? (
-                <div className="rounded-md border border-[#1c2e34] overflow-hidden">
+                <div className="rounded-md border border-[var(--rl-border)] overflow-hidden">
                   <table className="w-full text-xs">
                     <thead>
-                      <tr className="border-b border-[#1c2e34] bg-slate-900/70 text-left text-slate-400">
+                      <tr className="border-b border-[var(--rl-border)] bg-slate-900/70 text-left text-slate-400">
                         <th className="px-3 py-2 font-medium">Header</th>
                         <th className="px-3 py-2 font-medium">Value</th>
                       </tr>
                     </thead>
                     <tbody className="font-mono">
                       {Object.entries(resp.headers || {}).map(([k, v]) => (
-                        <tr key={k} className="border-b border-[#1b2d33]/70">
+                        <tr key={k} className="border-b border-[var(--rl-border)]/70">
                           <td className="px-3 py-1.5 text-sky-300">{k}</td>
                           <td className="px-3 py-1.5 text-slate-200 break-all">{v}</td>
                         </tr>
@@ -1064,7 +1064,7 @@ export const RequestBuilder: React.FC<RequestBuilderProps> = ({
                 resp.cookies?.length ? (
                   <div className="space-y-2 font-mono text-xs">
                     {resp.cookies.map((c, idx) => (
-                      <div key={idx} className="rounded border border-[#1c2e34] bg-[#0b1113] p-2.5 text-slate-200">
+                      <div key={idx} className="rounded border border-[var(--rl-border)] bg-[var(--rl-bg-canvas)] p-2.5 text-slate-200">
                         {c}
                       </div>
                     ))}
@@ -1121,7 +1121,7 @@ export const RequestBuilder: React.FC<RequestBuilderProps> = ({
                     </p>
                   ) : (
                     resp.consoleLogs.map((l, i) => (
-                      <div key={i} className="rounded bg-[#0b1113] border border-[#1b2d33]/80 px-2.5 py-1.5 text-slate-300">
+                      <div key={i} className="rounded bg-[var(--rl-bg-canvas)] border border-[var(--rl-border)]/80 px-2.5 py-1.5 text-slate-300">
                         <span className="text-slate-500 mr-2">[{l.level}]</span>
                         {l.message}
                       </div>

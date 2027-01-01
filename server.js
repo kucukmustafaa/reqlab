@@ -1,5 +1,5 @@
 /**
- * Veridian Backend Server (Node.js + Express + Firebase Admin SDK)
+ * ReqLab Backend Server (Node.js + Express + Firebase Admin SDK)
  *
  * Features:
  *  - CORS-free server-side HTTP/GraphQL proxy (/api/proxy) with SSRF protection & timing breakdown
@@ -47,7 +47,7 @@ if (firebaseConfig.projectId) {
       ? getAdminFirestore(adminApp, firebaseConfig.firestoreDatabaseId)
       : getAdminFirestore(adminApp);
   } catch (err) {
-    console.warn('[Veridian] Admin SDK initialization deferred:', err instanceof Error ? err.message : err);
+    console.warn('[ReqLab] Admin SDK initialization deferred:', err instanceof Error ? err.message : err);
   }
 }
 
@@ -106,7 +106,7 @@ export function createApp() {
         severity,
         event: 'SECURITY_EVENT',
         securityType,
-        service: 'veridian',
+        service: 'reqlab',
         ip,
         method: req?.method || '',
         path: req?.path || '',
@@ -148,7 +148,7 @@ export function createApp() {
   app.get('/api/health', (_req, res) => {
     res.json({
       status: 'ok',
-      name: 'Veridian',
+      name: 'ReqLab',
       version: pkg.version,
       demoMode: isHostedDemoMode(),
       timestamp: new Date().toISOString(),
@@ -226,7 +226,7 @@ export function createApp() {
       logSecurityEvent('DEMO_EGRESS_BLOCKED', req, { targetUrl: targetUrl.slice(0, 200) });
       return res.status(403).json({
         code: 'DEMO_DIRECT_ONLY',
-        error: 'External server proxying is disabled on the public hosted demo. Requests to external hosts execute directly from your browser, or self-host Veridian (`npm start`) for full CORS-free proxying.',
+        error: 'External server proxying is disabled on the public hosted demo. Requests to external hosts execute directly from your browser, or self-host ReqLab (`npm start`) for full CORS-free proxying.',
       });
     }
 
@@ -238,7 +238,7 @@ export function createApp() {
       }
     }
     if (!Object.keys(cleanHeaders).some((k) => k.toLowerCase() === 'user-agent')) {
-      cleanHeaders['User-Agent'] = `Veridian/${pkg.version}`;
+      cleanHeaders['User-Agent'] = `ReqLab/${pkg.version}`;
     }
 
     let fetchBody = undefined;
@@ -383,7 +383,7 @@ export function createApp() {
       if (!doc.exists) {
         return res.status(404).json({
           error: `Mock server "${slug}" not found`,
-          hint: 'Create and activate a mock server with this slug in Veridian.',
+          hint: 'Create and activate a mock server with this slug in ReqLab.',
         });
       }
 
@@ -443,7 +443,7 @@ export function createApp() {
         await new Promise((r) => setTimeout(r, delay));
       }
 
-      res.setHeader('X-Veridian-Mock', slug);
+      res.setHeader('X-ReqLab-Mock', slug);
       res.setHeader('Content-Security-Policy', "sandbox; default-src 'none'");
       res.setHeader('X-Content-Type-Options', 'nosniff');
       const blockedMockHeaders = new Set([
@@ -540,7 +540,7 @@ export function createApp() {
         try {
           const target = validateTargetUrl(payload.url, selfOrigin);
           if (isHostedDemoMode() && !isSelfHostedDemoOrMock(target, req)) {
-            throw new Error('External monitor targets are disabled on the public hosted demo. Self-host Veridian to monitor third-party URLs.');
+            throw new Error('External monitor targets are disabled on the public hosted demo. Self-host ReqLab to monitor third-party URLs.');
           }
           const upstream = await fetch(target, {
             method: payload.method,
@@ -684,7 +684,7 @@ export function createApp() {
     const { query = '', variables = {} } = req.body || {};
     res.json({
       data: {
-        viewer: { name: 'Veridian Explorer', plan: 'Open Source Pro', version: pkg.version },
+        viewer: { name: 'ReqLab Explorer', plan: 'Open Source Pro', version: pkg.version },
         endpoints: demoItems,
         echoVariables: variables,
         queryReceived: query.slice(0, 200),
@@ -749,6 +749,6 @@ if (isDirectRun) {
   const host = process.env.K_SERVICE ? '0.0.0.0' : '127.0.0.1';
   const app = createApp();
   app.listen(port, host, () => {
-    console.log(`Veridian v${pkg.version} listening on http://localhost:${port}`);
+    console.log(`ReqLab v${pkg.version} listening on http://localhost:${port}`);
   });
 }

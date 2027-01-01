@@ -1,5 +1,5 @@
 /**
- * Veridian Chaos & Resilience Test Suite
+ * ReqLab Chaos & Resilience Test Suite
  * Fault-injection tests verifying:
  *  1. SSRF / cloud metadata / forbidden protocol blocking
  *  2. Upstream hung sockets (timeout enforcement) and abrupt TCP connection resets
@@ -19,7 +19,7 @@ let chaosOriginServer;
 let chaosBaseUrl;
 
 test.before(async () => {
-  // Start Veridian server
+  // Start ReqLab server
   const app = createApp();
   await new Promise((resolve) => {
     appServer = app.listen(0, '127.0.0.1', () => {

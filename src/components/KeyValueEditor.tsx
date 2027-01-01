@@ -104,13 +104,13 @@ export const KeyValueEditor: React.FC<Props> = ({
           onChange={(e) => handleBulkChange(e.target.value)}
           rows={6}
           placeholder="key:value (prefix with // to disable)"
-          className="w-full rounded-md border border-[#253c44] bg-[#0b1113] p-2.5 font-mono text-xs text-slate-200 focus:border-[#1ce783] focus:outline-none"
+          className="w-full rounded-md border border-[var(--rl-border-strong)] bg-[var(--rl-bg-canvas)] p-2.5 font-mono text-xs text-slate-200 focus:border-[var(--rl-accent)] focus:outline-none"
         />
       ) : (
-        <div className="overflow-hidden rounded-md border border-[#1c2e34] bg-[#0b1113]">
+        <div className="overflow-hidden rounded-md border border-[var(--rl-border)] bg-[var(--rl-bg-canvas)]">
           <table className="w-full border-collapse text-xs">
             <thead>
-              <tr className="border-b border-[#1c2e34] bg-slate-900/60 text-left text-[11px] uppercase tracking-wider text-slate-400">
+              <tr className="border-b border-[var(--rl-border)] bg-slate-900/60 text-left text-[11px] uppercase tracking-wider text-slate-400">
                 <th className="w-8 px-2 py-1.5 text-center">On</th>
                 <th className="px-2 py-1.5">{keyPlaceholder}</th>
                 <th className="px-2 py-1.5">{valuePlaceholder}</th>
@@ -123,20 +123,20 @@ export const KeyValueEditor: React.FC<Props> = ({
                 <tr>
                   <td colSpan={allowSecret ? 5 : 4} className="px-3 py-5 text-center text-slate-500">
                     No entries yet.{' '}
-                    <button type="button" onClick={addRow} className="text-[#1ce783] hover:underline">
+                    <button type="button" onClick={addRow} className="text-[var(--rl-accent)] hover:underline">
                       Add one
                     </button>
                   </td>
                 </tr>
               ) : (
                 items.map((row, idx) => (
-                  <tr key={row.id || idx} className="border-b border-[#1b2d33]/80 last:border-b-0 hover:bg-slate-900/40">
+                  <tr key={row.id || idx} className="border-b border-[var(--rl-border)]/80 last:border-b-0 hover:bg-slate-900/40">
                     <td className="px-2 py-1 text-center">
                       <input
                         type="checkbox"
                         checked={row.enabled !== false}
                         onChange={(e) => updateRow(idx, { enabled: e.target.checked })}
-                        className="h-3.5 w-3.5 accent-[#1ce783] rounded cursor-pointer"
+                        className="h-3.5 w-3.5 accent-[var(--rl-accent)] rounded cursor-pointer"
                       />
                     </td>
                     <td className="px-1 py-1">

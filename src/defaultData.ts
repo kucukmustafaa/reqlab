@@ -105,7 +105,7 @@ export function getStarterWorkspaces(): WorkspaceDoc[] {
     {
       id: 'starter-ws',
       ownerId: '',
-      name: 'Veridian Core Workspace',
+      name: 'ReqLab Core Workspace',
       description: 'Open-source API workspace with REST, GraphQL, WebSocket, SSE, Mocks, Monitors & CI Pipelines',
       type: 'personal',
       isPublic: false,
@@ -127,7 +127,7 @@ export function getStarterEnvironments(origin: string): EnvironmentDoc[] {
       scope: 'environment',
       variables: [
         { id: 'v1', key: 'baseUrl', value: origin, enabled: true, secret: false },
-        { id: 'v2', key: 'apiToken', value: 'vrd_live_demo_9f8a7b6c5d4e', enabled: true, secret: true },
+        { id: 'v2', key: 'apiToken', value: 'rql_live_demo_9f8a7b6c5d4e', enabled: true, secret: true },
         { id: 'v3', key: 'envName', value: 'production', enabled: true, secret: false },
       ],
       createdAt: now,
@@ -140,7 +140,7 @@ export function getStarterEnvironments(origin: string): EnvironmentDoc[] {
       name: 'Globals',
       scope: 'global',
       variables: [
-        { id: 'g1', key: 'clientName', value: 'Veridian-OpenSource', enabled: true, secret: false },
+        { id: 'g1', key: 'clientName', value: 'ReqLab-OpenSource', enabled: true, secret: false },
         { id: 'g2', key: 'apiVersion', value: 'v1', enabled: true, secret: false },
       ],
       createdAt: now,
@@ -244,7 +244,7 @@ export function getStarterCollections(): ApiCollectionDoc[] {
       id: 'starter-col',
       ownerId: '',
       workspaceId: 'starter-ws',
-      name: 'Veridian Starter API',
+      name: 'ReqLab Starter API',
       description: 'Ready-to-run starter collection showcasing REST, Bearer Auth, GraphQL, SSE, dynamic variables, and automated pm.test assertions.',
       version: '1.0.0',
       isPublic: true,

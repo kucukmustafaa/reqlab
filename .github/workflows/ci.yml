@@ -25,7 +25,7 @@ jobs:
       - name: Syntax check server & CLI
         run: |
           node --check server.js
-          node --check bin/veridian.js
+          node --check bin/reqlab.js
       - name: Run Unit & Desktop Test Suites
         run: |
           npm run test:unit
@@ -45,12 +45,12 @@ jobs:
       - run: npm install
       - name: Run E2E Integration Suite (HTTP Proxy, Auth, GraphQL, SSE, CLI)
         run: npm run test:e2e
-      - name: Run Veridian CLI JUnit Pipeline Test
+      - name: Run ReqLab CLI JUnit Pipeline Test
         run: |
           node server.js &
           SERVER_PID=$!
           sleep 2
-          node bin/veridian.js run examples/sample-collection.json -e examples/sample-env.json --reporters cli,junit --reporter-junit-export junit-report.xml
+          node bin/reqlab.js run examples/sample-collection.json -e examples/sample-env.json --reporters cli,junit --reporter-junit-export junit-report.xml
           EXIT_CODE=$?
           kill $SERVER_PID || true
           exit $EXIT_CODE
@@ -58,7 +58,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: veridian-e2e-junit
+          name: reqlab-e2e-junit
           path: junit-report.xml
 
   chaos-tests:

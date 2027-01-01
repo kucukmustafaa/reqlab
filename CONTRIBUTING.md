@@ -1,4 +1,4 @@
-# Contributing to Veridian
+# Contributing to ReqLab
 
 We welcome contributions from the open-source community!
 

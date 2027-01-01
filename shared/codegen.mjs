@@ -1,5 +1,5 @@
 /**
- * Veridian Code Snippet, CI/CD Pipeline & Interactive API Docs Generator
+ * ReqLab Code Snippet, CI/CD Pipeline & Interactive API Docs Generator
  */
 import { prepareRequestPayload, flattenCollectionItems } from './engine.mjs';
 
@@ -165,14 +165,14 @@ export function generateCodeSnippet(req, language, vars = {}, inheritedAuth = nu
 }
 
 export function generatePipelineConfig({ provider, collectionFile = 'collections/api.postman_collection.json', envFile = 'environments/prod.json', iterations = 1, bail = true, scheduleCron = '0 */6 * * *' }) {
-  const cliCmd = `npx veridian run ${collectionFile}${envFile ? ` -e ${envFile}` : ''} --iteration-count ${iterations} --reporters cli,junit --reporter-junit-export junit-report.xml${bail ? ' --bail' : ''}`;
+  const cliCmd = `npx reqlab run ${collectionFile}${envFile ? ` -e ${envFile}` : ''} --iteration-count ${iterations} --reporters cli,junit --reporter-junit-export junit-report.xml${bail ? ' --bail' : ''}`;
 
   if (provider === 'cli') {
     return cliCmd;
   }
 
   if (provider === 'github-actions') {
-    return `name: Veridian API Test Pipeline
+    return `name: ReqLab API Test Pipeline
 
 on:
   push:
@@ -195,7 +195,7 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Install Veridian CLI
+      - name: Install ReqLab CLI
         run: npm ci
 
       - name: Run API Collection & Assertions
@@ -205,7 +205,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: veridian-junit-report
+          name: reqlab-junit-report
           path: junit-report.xml
 `;
   }
@@ -214,7 +214,7 @@ jobs:
     return `stages:
   - test
 
-veridian_api_tests:
+reqlab_api_tests:
   stage: test
   image: node:22-alpine
   script:

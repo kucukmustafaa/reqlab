@@ -34,7 +34,7 @@ test('E2E: Health endpoint returns live metadata', async () => {
   assert.equal(res.status, 200);
   const data = await res.json();
   assert.equal(data.status, 'ok');
-  assert.equal(data.name, 'Veridian');
+  assert.equal(data.name, 'ReqLab');
   assert.ok(data.version);
 });
 
@@ -118,8 +118,8 @@ test('E2E: Protected monitor execution endpoint rejects unauthenticated callers'
   assert.ok([401, 503].includes(res.status), `Expected 401 or 503, got ${res.status}`);
 });
 
-test('E2E: Headless Veridian CLI runs sample collection and emits JUnit & JSON reports', async () => {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'veridian-e2e-'));
+test('E2E: Headless ReqLab CLI runs sample collection and emits JUnit & JSON reports', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'reqlab-e2e-'));
   const envFile = path.join(tmpDir, 'env.json');
   const junitFile = path.join(tmpDir, 'junit.xml');
   const jsonFile = path.join(tmpDir, 'report.json');
@@ -138,7 +138,7 @@ test('E2E: Headless Veridian CLI runs sample collection and emits JUnit & JSON r
   const { stdout } = await execFileAsync(
     process.execPath,
     [
-      'bin/veridian.js',
+      'bin/reqlab.js',
       'run',
       'examples/sample-collection.json',
       '-e',
@@ -157,7 +157,7 @@ test('E2E: Headless Veridian CLI runs sample collection and emits JUnit & JSON r
   assert.match(stdout, /0 failed/);
 
   const junitXml = fs.readFileSync(junitFile, 'utf8');
-  assert.match(junitXml, /<testsuites name="Veridian"/);
+  assert.match(junitXml, /<testsuites name="ReqLab"/);
   assert.match(junitXml, /failures="0"/);
 
   const jsonReport = JSON.parse(fs.readFileSync(jsonFile, 'utf8'));

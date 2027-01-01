@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Veridian Semantic Versioning Release Script
+ * ReqLab Semantic Versioning Release Script
  * Usage: node scripts/release.mjs <patch|minor|major> [--tag]
  */
 import fs from 'node:fs';
@@ -40,11 +40,11 @@ if (fs.existsSync(changelogPath)) {
   fs.writeFileSync(changelogPath, updated, 'utf8');
 }
 
-console.log(`✔ Bumped Veridian version: v${prevVersion} → v${nextVersion}`);
+console.log(`✔ Bumped ReqLab version: v${prevVersion} → v${nextVersion}`);
 
 if (shouldTag) {
   execSync(`git add package.json CHANGELOG.md`, { cwd: rootDir, stdio: 'inherit' });
   execSync(`git commit -m "chore(release): v${nextVersion}"`, { cwd: rootDir, stdio: 'inherit' });
-  execSync(`git tag -a v${nextVersion} -m "Veridian v${nextVersion}"`, { cwd: rootDir, stdio: 'inherit' });
+  execSync(`git tag -a v${nextVersion} -m "ReqLab v${nextVersion}"`, { cwd: rootDir, stdio: 'inherit' });
   console.log(`✔ Created git tag v${nextVersion}`);
 }

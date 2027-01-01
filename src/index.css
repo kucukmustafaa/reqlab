@@ -1,22 +1,66 @@
 @import "tailwindcss";
 
 @layer base {
-  :root {
+  :root,
+  html[data-theme="emerald"] {
     --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    --nr-bg-deep: #070b0c;
-    --nr-bg-canvas: #0b1113;
-    --nr-bg-panel: #10191c;
-    --nr-bg-elevated: #162226;
-    --nr-border: #1d2f35;
-    --nr-emerald: #1ce783;
-    --nr-emerald-dark: #00ac69;
-    --nr-cyan: #00d4ff;
+    --rl-bg-deep: #070b0c;
+    --rl-bg-canvas: #0b1113;
+    --rl-bg-panel: #10191c;
+    --rl-bg-sub: #0d1518;
+    --rl-bg-input: #142024;
+    --rl-border: #1c2e34;
+    --rl-border-strong: #273f47;
+    --rl-accent: #1ce783;
+    --rl-accent-hover: #3bf096;
+    --rl-accent-fg: #04140c;
+    --rl-accent-soft: rgba(28, 231, 131, 0.14);
+    --rl-accent-glow: rgba(28, 231, 131, 0.25);
+    --rl-secondary: #00d4ff;
+    --rl-scroll: rgba(28, 231, 131, 0.24);
+    --rl-scroll-hover: rgba(28, 231, 131, 0.48);
+  }
+
+  html[data-theme="ember"] {
+    --rl-bg-deep: #0b0e14;
+    --rl-bg-canvas: #0f131a;
+    --rl-bg-panel: #151b24;
+    --rl-bg-sub: #121720;
+    --rl-bg-input: #1b222e;
+    --rl-border: #252f3f;
+    --rl-border-strong: #344156;
+    --rl-accent: #ff6c37;
+    --rl-accent-hover: #ff8254;
+    --rl-accent-fg: #ffffff;
+    --rl-accent-soft: rgba(255, 108, 55, 0.16);
+    --rl-accent-glow: rgba(255, 108, 55, 0.28);
+    --rl-secondary: #fbbf24;
+    --rl-scroll: rgba(255, 108, 55, 0.26);
+    --rl-scroll-hover: rgba(255, 108, 55, 0.52);
+  }
+
+  html[data-theme="indigo"] {
+    --rl-bg-deep: #080912;
+    --rl-bg-canvas: #0c0e1a;
+    --rl-bg-panel: #121526;
+    --rl-bg-sub: #0f1220;
+    --rl-bg-input: #181c33;
+    --rl-border: #232846;
+    --rl-border-strong: #323a63;
+    --rl-accent: #818cf8;
+    --rl-accent-hover: #a5b4fc;
+    --rl-accent-fg: #090b1a;
+    --rl-accent-soft: rgba(129, 140, 248, 0.16);
+    --rl-accent-glow: rgba(129, 140, 248, 0.28);
+    --rl-secondary: #38bdf8;
+    --rl-scroll: rgba(129, 140, 248, 0.26);
+    --rl-scroll-hover: rgba(129, 140, 248, 0.52);
   }
 
   body {
     font-family: var(--font-sans);
-    background-color: var(--nr-bg-deep);
+    background-color: var(--rl-bg-deep);
     color: #e6f4ef;
     margin: 0;
     overflow: hidden;
@@ -27,7 +71,6 @@
   }
 }
 
-/* Observability-grade thin scrollbars */
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;
@@ -36,9 +79,9 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(28, 231, 131, 0.22);
+  background: var(--rl-scroll);
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(28, 231, 131, 0.45);
+  background: var(--rl-scroll-hover);
 }

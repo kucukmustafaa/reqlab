@@ -1,5 +1,5 @@
 /**
- * Veridian Core Execution Engine (Browser & Node.js compatible)
+ * ReqLab Core Execution Engine (Browser & Node.js compatible)
  * Handles variable interpolation, dynamic variables, Auth injection,
  * Postman-compatible `pm.*` pre-request / post-response scripting sandbox,
  * collection flattening, and semantic version diffing.
@@ -27,7 +27,7 @@ export function generateDynamicValue(token) {
     case '$randomBoolean':
       return Math.random() > 0.5 ? 'true' : 'false';
     case '$randomEmail':
-      return `dev.${Math.floor(Math.random() * 99999)}@veridian.dev`;
+      return `dev.${Math.floor(Math.random() * 99999)}@reqlab.dev`;
     case '$randomFullName': {
       const first = ['Ada', 'Linus', 'Grace', 'Ken', 'Margaret', 'Alan', 'Barbara'];
       const last = ['Lovelace', 'Torvalds', 'Hopper', 'Thompson', 'Hamilton', 'Turing', 'Liskov'];
@@ -459,7 +459,7 @@ export function prepareRequestPayload(req, vars = {}, inheritedAuth = null) {
   if (queryEntries.length > 0 && rawUrl) {
     try {
       const hasProtocol = /^https?:\/\//i.test(rawUrl);
-      const baseForParse = hasProtocol ? rawUrl : `http://veridian.local${rawUrl.startsWith('/') ? '' : '/'}${rawUrl}`;
+      const baseForParse = hasProtocol ? rawUrl : `http://reqlab.local${rawUrl.startsWith('/') ? '' : '/'}${rawUrl}`;
       const u = new URL(baseForParse);
       for (const [k, v] of queryEntries) {
         u.searchParams.set(k, v);

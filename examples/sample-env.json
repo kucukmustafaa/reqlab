@@ -2,6 +2,6 @@
   "name": "CI Local Environment",
   "values": [
     { "key": "baseUrl", "value": "http://127.0.0.1:8080", "enabled": true },
-    { "key": "apiToken", "value": "vrd_ci_smoke_token_12345", "enabled": true }
+    { "key": "apiToken", "value": "rql_ci_smoke_token_12345", "enabled": true }
   ]
 }

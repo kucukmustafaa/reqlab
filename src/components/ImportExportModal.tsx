@@ -56,11 +56,11 @@ export const ImportExportModal: React.FC<Props> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-      <div className="w-full max-w-2xl rounded-xl border border-[#1c2e34] bg-[#10191c] shadow-2xl overflow-hidden">
-        <div className="flex items-center justify-between border-b border-[#1c2e34] px-5 py-3.5">
+      <div className="w-full max-w-2xl rounded-xl border border-[var(--rl-border)] bg-[var(--rl-bg-panel)] shadow-2xl overflow-hidden">
+        <div className="flex items-center justify-between border-b border-[var(--rl-border)] px-5 py-3.5">
           <div className="flex items-center gap-2">
-            <Upload className="w-4 h-4 text-[#1ce783]" />
-            <h2 className="text-sm font-semibold text-white">Import into Veridian</h2>
+            <Upload className="w-4 h-4 text-[var(--rl-accent)]" />
+            <h2 className="text-sm font-semibold text-white">Import into ReqLab</h2>
           </div>
           <button type="button" onClick={onClose} className="text-slate-400 hover:text-white">
             <X className="w-4 h-4" />
@@ -80,8 +80,8 @@ export const ImportExportModal: React.FC<Props> = ({
                 onClick={() => { setMode(id as typeof mode); setError(null); }}
                 className={`flex items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-xs font-semibold transition ${
                   mode === id
-                    ? 'border-[#1ce783] bg-[#1ce783]/15 text-white'
-                    : 'border-[#1c2e34] bg-[#0b1113] text-slate-400 hover:text-slate-200'
+                    ? 'border-[var(--rl-accent)] bg-[var(--rl-accent-soft)] text-white'
+                    : 'border-[var(--rl-border)] bg-[var(--rl-bg-canvas)] text-slate-400 hover:text-slate-200'
                 }`}
               >
                 <Icon className="w-4 h-4" /> {label}
@@ -117,7 +117,7 @@ export const ImportExportModal: React.FC<Props> = ({
                 ? '{"info": {"name": "My API", "schema": "..."}, "item": [...]}'
                 : 'openapi: 3.0.3\ninfo:\n  title: Petstore API\n  version: 1.0.0\npaths: ...'
             }
-            className="w-full rounded-lg border border-[#1c2e34] bg-[#0b1113] p-3 font-mono text-xs text-slate-200 focus:border-[#1ce783] focus:outline-none"
+            className="w-full rounded-lg border border-[var(--rl-border)] bg-[var(--rl-bg-canvas)] p-3 font-mono text-xs text-slate-200 focus:border-[var(--rl-accent)] focus:outline-none"
           />
 
           {error && (
@@ -130,7 +130,7 @@ export const ImportExportModal: React.FC<Props> = ({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-md border border-[#273f47] px-4 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800"
+              className="rounded-md border border-[var(--rl-border-strong)] px-4 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800"
             >
               Cancel
             </button>
@@ -138,7 +138,7 @@ export const ImportExportModal: React.FC<Props> = ({
               type="button"
               disabled={!rawInput.trim()}
               onClick={handleImport}
-              className="rounded-md bg-[#1ce783] px-5 py-1.5 text-xs font-bold text-[#04140c] hover:bg-[#3bf096] disabled:opacity-50"
+              className="rounded-md bg-[var(--rl-accent)] px-5 py-1.5 text-xs font-bold text-[var(--rl-accent-fg)] hover:bg-[var(--rl-accent-hover)] disabled:opacity-50"
             >
               Import Now
             </button>

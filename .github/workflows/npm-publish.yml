@@ -1,0 +1,42 @@
+name: Publish ReqLab CLI to npm
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+jobs:
+  publish-npm:
+    name: Verify & Publish reqlab on npmjs.org
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22 with npm registry
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Prepare example config for web bundle
+        run: '[ -f firebase-applet-config.json ] || cp firebase-applet-config.example.json firebase-applet-config.json'
+
+      - name: Install, test & build package
+        run: |
+          npm install
+          npm run typecheck
+          npm test
+          npm run build
+
+      - name: Publish to npm
+        if: ${{ secrets.NPM_TOKEN != '' }}
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish --access public
+
+      - name: Notice if NPM_TOKEN secret is not configured yet
+        if: ${{ secrets.NPM_TOKEN == '' }}
+        run: |
+          echo "Add NPM_TOKEN in GitHub Repository Settings -> Secrets and variables -> Actions to enable automatic npm publish."
+          npm pack --dry-run

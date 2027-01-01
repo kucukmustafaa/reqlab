@@ -88,9 +88,9 @@ test('Unit: prepareRequestPayload handles Bearer, Basic, API Key, Path & Query p
     bodyRaw: '{"active":true}',
   };
 
-  const payload = prepareRequestPayload(req, { baseUrl: 'https://api.veridian.dev', tag: 'v1', token: 'secret123' });
+  const payload = prepareRequestPayload(req, { baseUrl: 'https://api.reqlab.dev', tag: 'v1', token: 'secret123' });
   assert.equal(payload.method, 'POST');
-  assert.equal(payload.url, 'https://api.veridian.dev/users/99?expand=roles');
+  assert.equal(payload.url, 'https://api.reqlab.dev/users/99?expand=roles');
   assert.equal(payload.headers.Authorization, 'Bearer secret123');
   assert.equal(payload.headers['X-Custom'], 'v1');
   assert.equal(payload.headers['Content-Type'], 'application/json');
@@ -120,7 +120,7 @@ info:
   title: Billing API
   version: 2.1.0
 servers:
-  - url: https://billing.veridian.dev
+  - url: https://billing.reqlab.dev
 paths:
   /invoices/{id}:
     get:
@@ -183,7 +183,7 @@ test('Unit: Multi-language codegen, CI pipeline generator & Markdown docs', () =
   const req = {
     name: 'List Orders',
     method: 'GET',
-    url: 'https://api.veridian.dev/orders',
+    url: 'https://api.reqlab.dev/orders',
     headers: [{ key: 'Accept', value: 'application/json', enabled: true }],
     params: [],
     auth: { type: 'bearer', bearerToken: 'tok_1' },
@@ -195,7 +195,7 @@ test('Unit: Multi-language codegen, CI pipeline generator & Markdown docs', () =
   assert.match(generateCodeSnippet(req, 'rust-reqwest'), /reqwest::Client::new/);
 
   const ghYaml = generatePipelineConfig({ provider: 'github-actions' });
-  assert.match(ghYaml, /npx veridian run/);
+  assert.match(ghYaml, /npx reqlab run/);
   assert.match(ghYaml, /junit-report\.xml/);
 
   const md = generateMarkdownDocs({ name: 'Orders API', version: '1.0.0', items: [req] });

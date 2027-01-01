@@ -1,5 +1,5 @@
 /**
- * Veridian Importers & Exporters (Browser & Node.js compatible)
+ * ReqLab Importers & Exporters (Browser & Node.js compatible)
  * Supports Postman Collection v2.1, OpenAPI 3.0 / Swagger 2.0 (JSON & YAML),
  * cURL command import, and CSV/JSON data-driven runner files.
  */
@@ -433,7 +433,7 @@ export function exportPostmanV21(collection) {
 
   return {
     info: {
-      name: collection.name || 'Veridian Collection',
+      name: collection.name || 'ReqLab Collection',
       description: collection.description || '',
       version: collection.version || '1.0.0',
       schema: 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json',
@@ -612,9 +612,9 @@ export function exportOpenApi(collection) {
   return {
     openapi: '3.0.3',
     info: {
-      title: collection.name || 'Veridian API',
+      title: collection.name || 'ReqLab API',
       version: collection.version || '1.0.0',
-      description: collection.description || 'Exported from Veridian Open-Source API Platform',
+      description: collection.description || 'Exported from ReqLab Open-Source API Platform',
     },
     servers: [{ url: baseUrlVar }],
     paths,

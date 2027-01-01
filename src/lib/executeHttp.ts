@@ -9,7 +9,7 @@ export interface PreparedHttpPayload {
 }
 
 /**
- * Executes an HTTP request via Veridian's server proxy when permitted (self-hosted or demo/mock endpoints).
+ * Executes an HTTP request via ReqLab's server proxy when permitted (self-hosted or demo/mock endpoints).
  * When running on the hosted public demo where external server proxying is disabled (403 DEMO_DIRECT_ONLY),
  * transparently falls back to direct browser fetch() so third-party traffic originates solely from the user's browser.
  */
@@ -90,7 +90,7 @@ async function executeDirectBrowserFetch(payload: PreparedHttpPayload): Promise<
     const ttfbMs = Math.round(performance.now() - startedAt);
     const bodyText = await res.text();
     const totalMs = Math.round(performance.now() - startedAt);
-    const respHeaders: Record<string, string> = { 'x-veridian-transport': 'browser-direct' };
+    const respHeaders: Record<string, string> = { 'x-reqlab-transport': 'browser-direct' };
     res.headers.forEach((v, k) => {
       respHeaders[k] = v;
     });
@@ -119,7 +119,7 @@ async function executeDirectBrowserFetch(payload: PreparedHttpPayload): Promise<
       body: '',
       sizeBytes: 0,
       durationMs: totalMs,
-      error: `${rawMsg}. Hosted demo sends external URLs directly from your browser (zero server egress). If the target API blocks browser CORS, try a CORS-enabled API (e.g. https://api.github.com/users/octocat) or self-host Veridian locally with "npm start" for CORS-free proxying.`,
+      error: `${rawMsg}. Hosted demo sends external URLs directly from your browser (zero server egress). If the target API blocks browser CORS, try a CORS-enabled API (e.g. https://api.github.com/users/octocat) or self-host ReqLab locally with "npm start" for CORS-free proxying.`,
     };
   }
 }

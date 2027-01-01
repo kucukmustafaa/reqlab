@@ -6,6 +6,6 @@
   "projectId": "your-project-id",
   "projectNumber": "000000000000",
   "storageBucket": "your-project-id.firebasestorage.app",
-  "firestoreDatabaseId": "veridian-db",
+  "firestoreDatabaseId": "reqlab-db",
   "version": "2"
 }

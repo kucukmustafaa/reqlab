@@ -1,7 +1,7 @@
 /**
- * Veridian Desktop — Electron Main Process
+ * ReqLab Desktop — Electron Main Process
  *
- * Boots the embedded Veridian Express server on an ephemeral localhost port
+ * Boots the embedded ReqLab Express server on an ephemeral localhost port
  * with full CORS-free local proxying (ALLOW_EXTERNAL_PROXY=true), then opens
  * a hardened Electron BrowserWindow (contextIsolation: true, sandbox: true).
  */
@@ -94,12 +94,12 @@ function buildAppMenu() {
       label: 'Help',
       submenu: [
         {
-          label: 'Veridian on GitHub',
-          click: () => shell.openExternal('https://github.com/kucukmustafaa/veridian'),
+          label: 'ReqLab on GitHub',
+          click: () => shell.openExternal('https://github.com/kucukmustafaa/reqlab'),
         },
         {
           label: 'Report an Issue',
-          click: () => shell.openExternal('https://github.com/kucukmustafaa/veridian/issues'),
+          click: () => shell.openExternal('https://github.com/kucukmustafaa/reqlab/issues'),
         },
       ],
     },
@@ -113,7 +113,7 @@ function createMainWindow(port) {
     height: 920,
     minWidth: 1024,
     minHeight: 680,
-    title: 'Veridian — Open-Source API Studio',
+    title: 'ReqLab — Open-Source API Studio',
     backgroundColor: '#070b0c',
     icon: path.join(__dirname, 'icon.png'),
     autoHideMenuBar: process.platform !== 'darwin',
@@ -155,7 +155,7 @@ app.whenReady().then(async () => {
     });
   } catch (err) {
     dialog.showErrorBox(
-      'Veridian Startup Error',
+      'ReqLab Startup Error',
       err instanceof Error ? err.message : String(err)
     );
     app.quit();

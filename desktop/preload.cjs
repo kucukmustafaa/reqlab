@@ -1,6 +1,6 @@
 const { contextBridge } = require('electron');
 
-contextBridge.exposeInMainWorld('veridianDesktop', Object.freeze({
+contextBridge.exposeInMainWorld('reqlabDesktop', Object.freeze({
   isDesktop: true,
   platform: process.platform,
   versions: {

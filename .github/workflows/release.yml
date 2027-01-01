@@ -51,8 +51,8 @@ jobs:
       - name: Bump semantic version (manual dispatch)
         if: github.event_name == 'workflow_dispatch'
         run: |
-          git config user.name "veridian-release-bot"
-          git config user.email "release@veridian.dev"
+          git config user.name "reqlab-release-bot"
+          git config user.email "release@reqlab.dev"
           node scripts/release.mjs ${{ github.event.inputs.bump }} --tag
           git push origin HEAD --follow-tags
 
@@ -66,5 +66,5 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.version }}
-          name: Veridian ${{ steps.meta.outputs.version }}
+          name: ReqLab ${{ steps.meta.outputs.version }}
           generate_release_notes: true

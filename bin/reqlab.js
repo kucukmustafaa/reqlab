@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
- * Veridian CLI — Open-Source Headless Collection Runner & Converter (Newman alternative)
+ * ReqLab CLI — Open-Source Headless Collection Runner & Converter (Newman alternative)
  *
  * Usage:
- *   veridian run <collection.json> [-e env.json] [-d data.json|csv] [--iteration-count N] [--delay-request ms] [--reporters cli,json,junit] [--reporter-junit-export junit.xml] [--bail]
- *   veridian validate <collection.json>
- *   veridian convert --from openapi|postman --to postman|openapi -i <in> -o <out>
- *   veridian version
+ *   reqlab run <collection.json> [-e env.json] [-d data.json|csv] [--iteration-count N] [--delay-request ms] [--reporters cli,json,junit] [--reporter-junit-export junit.xml] [--bail]
+ *   reqlab validate <collection.json>
+ *   reqlab convert --from openapi|postman --to postman|openapi -i <in> -o <out>
+ *   reqlab version
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -95,7 +95,7 @@ function buildJunitXml(collectionName, executions) {
 
   return [
     `<?xml version="1.0" encoding="UTF-8"?>`,
-    `<testsuites name="Veridian" tests="${totalTests}" failures="${totalFailures}">`,
+    `<testsuites name="ReqLab" tests="${totalTests}" failures="${totalFailures}">`,
     `  <testsuite name="${escapeXml(collectionName)}" tests="${totalTests}" failures="${totalFailures}">`,
     ...cases,
     `  </testsuite>`,
@@ -106,7 +106,7 @@ function buildJunitXml(collectionName, executions) {
 async function executeRun(args) {
   const collectionPath = args._[1];
   if (!collectionPath) {
-    console.error('Error: Missing collection file path.\nUsage: veridian run <collection.json> [-e env.json]');
+    console.error('Error: Missing collection file path.\nUsage: reqlab run <collection.json> [-e env.json]');
     process.exit(1);
   }
 
@@ -139,7 +139,7 @@ async function executeRun(args) {
   let totalErrors = 0;
 
   if (reporters.includes('cli')) {
-    console.log(`\n🚀 Veridian CLI v${pkg.version}`);
+    console.log(`\n🚀 ReqLab CLI v${pkg.version}`);
     console.log(`   Collection : ${collection.name} (${flatRequests.length} requests)`);
     console.log(`   Iterations : ${iterationCount}\n`);
   }
@@ -260,7 +260,7 @@ async function executeRun(args) {
   }
 
   if (reporters.includes('json')) {
-    const outPath = args['reporter-json-export'] || 'veridian-report.json';
+    const outPath = args['reporter-json-export'] || 'reqlab-report.json';
     fs.writeFileSync(outPath, JSON.stringify({ collection: collection.name, passedTests, failedTests, totalErrors, executions }, null, 2), 'utf8');
     console.log(`📄 JSON report written to ${outPath}`);
   }
@@ -279,17 +279,17 @@ async function main() {
   const cmd = args._[0];
 
   if (!cmd || cmd === 'help' || args.h || args.help) {
-    console.log(`Veridian CLI v${pkg.version} — Open-Source API Runner & Pipeline Tool\n
+    console.log(`ReqLab CLI v${pkg.version} — Open-Source API Runner & Pipeline Tool\n
 Commands:
-  veridian run <collection.json> [-e env.json] [-d data.json|csv] [--iteration-count N] [--delay-request ms] [--reporters cli,json,junit] [--bail]
-  veridian validate <collection.json>
-  veridian convert --from openapi|postman --to postman|openapi -i <input> -o <output>
-  veridian version`);
+  reqlab run <collection.json> [-e env.json] [-d data.json|csv] [--iteration-count N] [--delay-request ms] [--reporters cli,json,junit] [--bail]
+  reqlab validate <collection.json>
+  reqlab convert --from openapi|postman --to postman|openapi -i <input> -o <output>
+  reqlab version`);
     process.exit(0);
   }
 
   if (cmd === 'version' || args.v) {
-    console.log(`veridian v${pkg.version}`);
+    console.log(`reqlab v${pkg.version}`);
     process.exit(0);
   }
 

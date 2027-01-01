@@ -1,14 +1,14 @@
 {
-  "name": "veridian",
-  "version": "1.1.0",
+  "name": "reqlab",
+  "version": "1.2.0",
   "description": "Open-source Desktop, Web & CLI API studio, mock server, contract monitor, semantic versioning, and CI/CD test runner platform with all Pro features included.",
   "license": "MIT",
   "type": "module",
   "private": false,
-  "homepage": "https://github.com/kucukmustafaa/veridian",
+  "homepage": "https://github.com/kucukmustafaa/reqlab",
   "repository": {
     "type": "git",
-    "url": "https://github.com/kucukmustafaa/veridian.git"
+    "url": "https://github.com/kucukmustafaa/reqlab.git"
   },
   "keywords": [
     "postman-alternative",
@@ -27,7 +27,7 @@
     "chaos-testing"
   ],
   "bin": {
-    "veridian": "./bin/veridian.js"
+    "reqlab": "./bin/reqlab.js"
   },
   "scripts": {
     "start": "node server.js",
@@ -40,7 +40,7 @@
     "test:e2e": "node --test tests/e2e.test.mjs",
     "test:chaos": "node --test tests/chaos.test.mjs",
     "test:desktop": "node --test tests/desktop.test.mjs",
-    "test:cli": "node bin/veridian.js run examples/sample-collection.json -e examples/sample-env.json --reporters cli",
+    "test:cli": "node bin/reqlab.js run examples/sample-collection.json -e examples/sample-env.json --reporters cli",
     "lint:rules": "eslint firestore.rules",
     "desktop:install": "npm --prefix desktop install",
     "desktop:dev": "npm run build && npm --prefix desktop start",
@@ -75,5 +75,14 @@
   },
   "engines": {
     "node": ">=20.0.0"
-  }
+  },
+  "files": [
+    "bin/",
+    "shared/",
+    "dist/",
+    "server.js",
+    "firebase-applet-config.example.json",
+    "README.md",
+    "LICENSE"
+  ]
 }

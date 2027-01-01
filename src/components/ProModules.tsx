@@ -82,11 +82,11 @@ export const EnvironmentsView: React.FC<{
   const current = draft && draft.id === selected?.id ? draft : selected;
 
   return (
-    <div className="flex flex-1 overflow-hidden bg-[#0b1113]">
-      <div className="w-64 border-r border-[#1c2e34] bg-[#10191c] flex flex-col">
-        <div className="p-3 border-b border-[#1c2e34] space-y-2">
+    <div className="flex flex-1 overflow-hidden bg-[var(--rl-bg-canvas)]">
+      <div className="w-64 border-r border-[var(--rl-border)] bg-[var(--rl-bg-panel)] flex flex-col">
+        <div className="p-3 border-b border-[var(--rl-border)] space-y-2">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-300">
-            <Variable className="w-4 h-4 text-[#1ce783]" /> Environments & Vault
+            <Variable className="w-4 h-4 text-[var(--rl-accent)]" /> Environments & Vault
           </div>
           <div className="flex gap-1.5">
             <input
@@ -94,7 +94,7 @@ export const EnvironmentsView: React.FC<{
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               placeholder="New environment..."
-              className="flex-1 rounded border border-[#273f47] bg-[#0b1113] px-2 py-1 text-xs text-slate-200 focus:border-[#1ce783] focus:outline-none"
+              className="flex-1 rounded border border-[var(--rl-border-strong)] bg-[var(--rl-bg-canvas)] px-2 py-1 text-xs text-slate-200 focus:border-[var(--rl-accent)] focus:outline-none"
             />
             <button
               type="button"
@@ -103,7 +103,7 @@ export const EnvironmentsView: React.FC<{
                 await onCreateEnvironment(newName.trim());
                 setNewName('');
               }}
-              className="rounded bg-[#1ce783] px-2.5 py-1 text-xs font-bold text-[#04140c] hover:bg-[#3bf096]"
+              className="rounded bg-[var(--rl-accent)] px-2.5 py-1 text-xs font-bold text-[var(--rl-accent-fg)] hover:bg-[var(--rl-accent-hover)]"
             >
               <Plus className="w-3.5 h-3.5" />
             </button>
@@ -115,7 +115,7 @@ export const EnvironmentsView: React.FC<{
               key={env.id}
               onClick={() => { setSelectedId(env.id); setDraft(null); }}
               className={`group flex items-center justify-between rounded-md px-2.5 py-2 text-xs cursor-pointer ${
-                current?.id === env.id ? 'bg-[#1ce783]/15 text-white border border-[#1ce783]/40' : 'text-slate-300 hover:bg-slate-800/60'
+                current?.id === env.id ? 'bg-[var(--rl-accent-soft)] text-white border border-[var(--rl-accent)]/40' : 'text-slate-300 hover:bg-slate-800/60'
               }`}
             >
               <div className="min-w-0">
@@ -155,7 +155,7 @@ export const EnvironmentsView: React.FC<{
                   className="bg-transparent text-lg font-bold text-white focus:bg-slate-900 rounded px-1 focus:outline-none"
                 />
                 <p className="text-xs text-slate-400">
-                  Reference variables anywhere with <code className="text-[#00d4ff]">{'{{variableName}}'}</code>. Mark tokens as Secret to mask them.
+                  Reference variables anywhere with <code className="text-[var(--rl-secondary)]">{'{{variableName}}'}</code>. Mark tokens as Secret to mask them.
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -166,7 +166,7 @@ export const EnvironmentsView: React.FC<{
                     className={`rounded-md border px-3 py-1.5 text-xs font-semibold ${
                       activeEnvId === current.id
                         ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300'
-                        : 'border-[#273f47] bg-slate-800 text-slate-200 hover:bg-slate-700'
+                        : 'border-[var(--rl-border-strong)] bg-slate-800 text-slate-200 hover:bg-slate-700'
                     }`}
                   >
                     {activeEnvId === current.id ? 'Active Environment' : 'Set as Active'}
@@ -175,7 +175,7 @@ export const EnvironmentsView: React.FC<{
                 <button
                   type="button"
                   onClick={() => onSaveEnvironment(current)}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-[#1ce783] px-4 py-1.5 text-xs font-bold text-[#04140c] hover:bg-[#3bf096]"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-[var(--rl-accent)] px-4 py-1.5 text-xs font-bold text-[var(--rl-accent-fg)] hover:bg-[var(--rl-accent-hover)]"
                 >
                   <Save className="w-3.5 h-3.5" /> Save Variables
                 </button>
@@ -353,12 +353,12 @@ export const CollectionRunnerView: React.FC<{
   const avgMs = results.length ? Math.round(results.reduce((a, r) => a + r.durationMs, 0) / results.length) : 0;
 
   return (
-    <div className="flex-1 overflow-y-auto bg-[#0b1113] p-6">
+    <div className="flex-1 overflow-y-auto bg-[var(--rl-bg-canvas)] p-6">
       <div className="max-w-5xl mx-auto space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-lg font-bold text-white flex items-center gap-2">
-              <Play className="w-5 h-5 text-[#1ce783]" /> Collection Runner & Data-Driven Testing
+              <Play className="w-5 h-5 text-[var(--rl-accent)]" /> Collection Runner & Data-Driven Testing
             </h1>
             <p className="text-xs text-slate-400">
               Execute entire collections sequentially with iterations, delays, CSV/JSON datasets, and pm.test assertions.
@@ -367,21 +367,21 @@ export const CollectionRunnerView: React.FC<{
           {results.length > 0 && (
             <button
               type="button"
-              onClick={() => downloadFile(`veridian-run-${Date.now()}.json`, JSON.stringify({ collection: selectedCol?.name, totalPassed, totalFailed, avgMs, results }, null, 2))}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#273f47] bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700"
+              onClick={() => downloadFile(`reqlab-run-${Date.now()}.json`, JSON.stringify({ collection: selectedCol?.name, totalPassed, totalFailed, avgMs, results }, null, 2))}
+              className="inline-flex items-center gap-1.5 rounded-md border border-[var(--rl-border-strong)] bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700"
             >
               <Download className="w-3.5 h-3.5" /> Export Report JSON
             </button>
           )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-3 rounded-xl border border-[#1c2e34] bg-[#10191c] p-4">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-3 rounded-xl border border-[var(--rl-border)] bg-[var(--rl-bg-panel)] p-4">
           <div>
             <label className="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">Collection</label>
             <select
               value={selectedCol?.id || ''}
               onChange={(e) => setColId(e.target.value)}
-              className="w-full rounded border border-[#273f47] bg-[#0b1113] px-2.5 py-2 text-xs text-slate-100"
+              className="w-full rounded border border-[var(--rl-border-strong)] bg-[var(--rl-bg-canvas)] px-2.5 py-2 text-xs text-slate-100"
             >
               {collections.map((c) => (
                 <option key={c.id} value={c.id}>{c.name} (v{c.version})</option>
@@ -393,7 +393,7 @@ export const CollectionRunnerView: React.FC<{
             <select
               value={envId}
               onChange={(e) => setEnvId(e.target.value)}
-              className="w-full rounded border border-[#273f47] bg-[#0b1113] px-2.5 py-2 text-xs text-slate-100"
+              className="w-full rounded border border-[var(--rl-border-strong)] bg-[var(--rl-bg-canvas)] px-2.5 py-2 text-xs text-slate-100"
             >
               <option value="">No Environment</option>
               {environments.filter((e) => e.scope === 'environment').map((e) => (
@@ -410,7 +410,7 @@ export const CollectionRunnerView: React.FC<{
                 max={25}
                 value={iterations}
                 onChange={(e) => setIterations(Math.max(1, Math.min(25, Number(e.target.value) || 1)))}
-                className="w-full rounded border border-[#273f47] bg-[#0b1113] px-2.5 py-2 text-xs text-slate-100"
+                className="w-full rounded border border-[var(--rl-border-strong)] bg-[var(--rl-bg-canvas)] px-2.5 py-2 text-xs text-slate-100"
               />
             </div>
             <div>
@@ -421,27 +421,27 @@ export const CollectionRunnerView: React.FC<{
                 max={5000}
                 value={delayMs}
                 onChange={(e) => setDelayMs(Math.max(0, Number(e.target.value) || 0))}
-                className="w-full rounded border border-[#273f47] bg-[#0b1113] px-2.5 py-2 text-xs text-slate-100"
+                className="w-full rounded border border-[var(--rl-border-strong)] bg-[var(--rl-bg-canvas)] px-2.5 py-2 text-xs text-slate-100"
               />
             </div>
           </div>
           <div className="flex flex-col justify-between">
             <label className="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer pt-1">
-              <input type="checkbox" checked={bail} onChange={(e) => setBail(e.target.checked)} className="accent-[#1ce783]" />
+              <input type="checkbox" checked={bail} onChange={(e) => setBail(e.target.checked)} className="accent-[var(--rl-accent)]" />
               Stop on first failure (Bail)
             </label>
             <button
               type="button"
               disabled={running || !selectedCol}
               onClick={runCollection}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[#1ce783] px-4 py-2 text-xs font-bold text-[#04140c] hover:bg-[#3bf096] disabled:opacity-50"
+              className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[var(--rl-accent)] px-4 py-2 text-xs font-bold text-[var(--rl-accent-fg)] hover:bg-[var(--rl-accent-hover)] disabled:opacity-50"
             >
               <Play className="w-3.5 h-3.5" /> {running ? `Running (${progress}%)...` : `Run ${flatRequests.length} Requests`}
             </button>
           </div>
         </div>
 
-        <details className="rounded-xl border border-[#1c2e34] bg-[#10191c] p-3">
+        <details className="rounded-xl border border-[var(--rl-border)] bg-[var(--rl-bg-panel)] p-3">
           <summary className="cursor-pointer text-xs font-semibold text-slate-300">
             Optional Iteration Data File (JSON array or CSV)
           </summary>
@@ -450,14 +450,14 @@ export const CollectionRunnerView: React.FC<{
             onChange={(e) => setDataText(e.target.value)}
             rows={4}
             placeholder={'[{"envName":"staging"},{"envName":"production"}]\n-- or CSV --\nenvName\nstaging\nproduction'}
-            className="mt-2 w-full rounded border border-[#1c2e34] bg-[#0b1113] p-2.5 font-mono text-xs text-slate-200 focus:border-[#1ce783] focus:outline-none"
+            className="mt-2 w-full rounded border border-[var(--rl-border)] bg-[var(--rl-bg-canvas)] p-2.5 font-mono text-xs text-slate-200 focus:border-[var(--rl-accent)] focus:outline-none"
           />
         </details>
 
         {results.length > 0 && (
           <div className="space-y-4">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-              <div className="rounded-lg border border-[#1c2e34] bg-[#10191c] p-3">
+              <div className="rounded-lg border border-[var(--rl-border)] bg-[var(--rl-bg-panel)] p-3">
                 <p className="text-[11px] text-slate-400">Requests Executed</p>
                 <p className="text-xl font-bold text-white">{results.length}</p>
               </div>
@@ -469,7 +469,7 @@ export const CollectionRunnerView: React.FC<{
                 <p className="text-[11px] text-rose-300">Tests Failed</p>
                 <p className="text-xl font-bold text-rose-400">{totalFailed}</p>
               </div>
-              <div className="rounded-lg border border-[#1c2e34] bg-[#10191c] p-3">
+              <div className="rounded-lg border border-[var(--rl-border)] bg-[var(--rl-bg-panel)] p-3">
                 <p className="text-[11px] text-slate-400">Avg Latency</p>
                 <p className="text-xl font-bold text-sky-400">{avgMs} ms</p>
               </div>
@@ -477,7 +477,7 @@ export const CollectionRunnerView: React.FC<{
 
             <div className="space-y-2">
               {results.map((r, idx) => (
-                <div key={idx} className="rounded-lg border border-[#1c2e34] bg-[#10191c] p-3">
+                <div key={idx} className="rounded-lg border border-[var(--rl-border)] bg-[var(--rl-bg-panel)] p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <div className="flex items-center gap-2">
                       <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-slate-400">#{r.iteration}</span>
@@ -496,7 +496,7 @@ export const CollectionRunnerView: React.FC<{
                   </div>
                   {r.error && <p className="mt-1.5 font-mono text-xs text-rose-400">{r.error}</p>}
                   {r.tests.length > 0 && (
-                    <div className="mt-2 space-y-1 pl-2 border-l border-[#1c2e34]">
+                    <div className="mt-2 space-y-1 pl-2 border-l border-[var(--rl-border)]">
                       {r.tests.map((t, ti) => (
                         <div key={ti} className="flex items-center gap-2 text-xs">
                           {t.passed ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /> : <XCircle className="w-3.5 h-3.5 text-rose-400" />}
@@ -561,16 +561,16 @@ export const MockServersView: React.FC<{
   };
 
   return (
-    <div className="flex flex-1 overflow-hidden bg-[#0b1113]">
-      <div className="w-64 border-r border-[#1c2e34] bg-[#10191c] flex flex-col">
-        <div className="flex items-center justify-between border-b border-[#1c2e34] px-3 py-2.5">
+    <div className="flex flex-1 overflow-hidden bg-[var(--rl-bg-canvas)]">
+      <div className="w-64 border-r border-[var(--rl-border)] bg-[var(--rl-bg-panel)] flex flex-col">
+        <div className="flex items-center justify-between border-b border-[var(--rl-border)] px-3 py-2.5">
           <span className="text-xs font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
-            <Server className="w-4 h-4 text-[#1ce783]" /> Mock Servers
+            <Server className="w-4 h-4 text-[var(--rl-accent)]" /> Mock Servers
           </span>
           <button
             type="button"
             onClick={onCreateMock}
-            className="inline-flex items-center gap-1 rounded bg-[#1ce783] px-2 py-1 text-[11px] font-bold text-[#04140c] hover:bg-[#3bf096]"
+            className="inline-flex items-center gap-1 rounded bg-[var(--rl-accent)] px-2 py-1 text-[11px] font-bold text-[var(--rl-accent-fg)] hover:bg-[var(--rl-accent-hover)]"
           >
             <Plus className="w-3 h-3" /> New
           </button>
@@ -581,7 +581,7 @@ export const MockServersView: React.FC<{
               key={m.id}
               onClick={() => { setSelectedId(m.id); setDraft(null); }}
               className={`group flex items-center justify-between rounded-md p-2 text-xs cursor-pointer ${
-                current?.id === m.id ? 'bg-[#1ce783]/15 text-white border border-[#1ce783]/40' : 'text-slate-300 hover:bg-slate-800/60'
+                current?.id === m.id ? 'bg-[var(--rl-accent-soft)] text-white border border-[var(--rl-accent)]/40' : 'text-slate-300 hover:bg-slate-800/60'
               }`}
             >
               <div className="min-w-0">
@@ -616,7 +616,7 @@ export const MockServersView: React.FC<{
                 />
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <span className="font-mono text-slate-400">Live Base URL:</span>
-                  <code className="rounded bg-slate-900 border border-[#1c2e34] px-2 py-0.5 font-mono text-emerald-300">
+                  <code className="rounded bg-slate-900 border border-[var(--rl-border)] px-2 py-0.5 font-mono text-emerald-300">
                     {origin}/mock/{current.slug}
                   </code>
                   <button
@@ -638,13 +638,13 @@ export const MockServersView: React.FC<{
               <button
                 type="button"
                 onClick={() => onSaveMock(current)}
-                className="inline-flex items-center gap-1.5 rounded-md bg-[#1ce783] px-4 py-2 text-xs font-bold text-[#04140c] hover:bg-[#3bf096]"
+                className="inline-flex items-center gap-1.5 rounded-md bg-[var(--rl-accent)] px-4 py-2 text-xs font-bold text-[var(--rl-accent-fg)] hover:bg-[var(--rl-accent-hover)]"
               >
                 <Save className="w-3.5 h-3.5" /> Save & Publish Mock
               </button>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 rounded-xl border border-[#1c2e34] bg-[#10191c] p-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 rounded-xl border border-[var(--rl-border)] bg-[var(--rl-bg-panel)] p-4">
               <div>
                 <label className="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">
                   URL Slug {!current.id.startsWith('starter-') ? '(locked)' : ''}
@@ -654,7 +654,7 @@ export const MockServersView: React.FC<{
                   disabled={!current.id.startsWith('starter-')}
                   value={current.slug}
                   onChange={(e) => setDraft({ ...current, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-') })}
-                  className="w-full rounded border border-[#273f47] bg-[#0b1113] px-2.5 py-1.5 font-mono text-xs text-slate-100 disabled:opacity-60"
+                  className="w-full rounded border border-[var(--rl-border-strong)] bg-[var(--rl-bg-canvas)] px-2.5 py-1.5 font-mono text-xs text-slate-100 disabled:opacity-60"
                 />
               </div>
               <label className="flex items-center gap-2 text-xs text-slate-200 cursor-pointer pt-4">
@@ -671,7 +671,7 @@ export const MockServersView: React.FC<{
                   type="checkbox"
                   checked={current.isPublic}
                   onChange={(e) => setDraft({ ...current, isPublic: e.target.checked })}
-                  className="accent-[#1ce783]"
+                  className="accent-[var(--rl-accent)]"
                 />
                 {current.isPublic ? <Globe className="w-3.5 h-3.5 text-emerald-400" /> : <Lock className="w-3.5 h-3.5 text-amber-400" />}
                 Publicly callable without auth
@@ -693,12 +693,12 @@ export const MockServersView: React.FC<{
               </div>
 
               {current.routes.map((route, idx) => (
-                <div key={route.id || idx} className="rounded-xl border border-[#1c2e34] bg-[#10191c] p-4 space-y-3">
+                <div key={route.id || idx} className="rounded-xl border border-[var(--rl-border)] bg-[var(--rl-bg-panel)] p-4 space-y-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <select
                       value={route.method}
                       onChange={(e) => updateRoute(idx, { method: e.target.value })}
-                      className="rounded border border-[#273f47] bg-[#0b1113] px-2 py-1.5 font-mono text-xs font-bold text-amber-400"
+                      className="rounded border border-[var(--rl-border-strong)] bg-[var(--rl-bg-canvas)] px-2 py-1.5 font-mono text-xs font-bold text-amber-400"
                     >
                       {['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'ANY'].map((m) => (
                         <option key={m} value={m}>{m}</option>
@@ -709,20 +709,20 @@ export const MockServersView: React.FC<{
                       value={route.path}
                       onChange={(e) => updateRoute(idx, { path: e.target.value })}
                       placeholder="/users/:id"
-                      className="flex-1 rounded border border-[#273f47] bg-[#0b1113] px-2.5 py-1.5 font-mono text-xs text-slate-100"
+                      className="flex-1 rounded border border-[var(--rl-border-strong)] bg-[var(--rl-bg-canvas)] px-2.5 py-1.5 font-mono text-xs text-slate-100"
                     />
                     <input
                       type="number"
                       value={route.status}
                       onChange={(e) => updateRoute(idx, { status: Number(e.target.value) || 200 })}
-                      className="w-20 rounded border border-[#273f47] bg-[#0b1113] px-2 py-1.5 font-mono text-xs text-emerald-300"
+                      className="w-20 rounded border border-[var(--rl-border-strong)] bg-[var(--rl-bg-canvas)] px-2 py-1.5 font-mono text-xs text-emerald-300"
                       title="HTTP Status Code"
                     />
                     <input
                       type="number"
                       value={route.delayMs}
                       onChange={(e) => updateRoute(idx, { delayMs: Number(e.target.value) || 0 })}
-                      className="w-24 rounded border border-[#273f47] bg-[#0b1113] px-2 py-1.5 font-mono text-xs text-slate-300"
+                      className="w-24 rounded border border-[var(--rl-border-strong)] bg-[var(--rl-bg-canvas)] px-2 py-1.5 font-mono text-xs text-slate-300"
                       title="Simulated Delay (ms)"
                       placeholder="Delay ms"
                     />
@@ -746,7 +746,7 @@ export const MockServersView: React.FC<{
                     onChange={(e) => updateRoute(idx, { body: e.target.value })}
                     rows={4}
                     spellCheck={false}
-                    className="w-full rounded border border-[#1c2e34] bg-[#0b1113] p-2.5 font-mono text-xs text-emerald-200 focus:border-[#1ce783] focus:outline-none"
+                    className="w-full rounded border border-[var(--rl-border)] bg-[var(--rl-bg-canvas)] p-2.5 font-mono text-xs text-emerald-200 focus:border-[var(--rl-accent)] focus:outline-none"
                   />
                 </div>
               ))}
@@ -788,29 +788,29 @@ export const MonitorsView: React.FC<{
   const [cronExpression, setCronExpression] = useState('*/15 * * * *');
 
   return (
-    <div className="flex-1 overflow-y-auto bg-[#0b1113] p-6">
+    <div className="flex-1 overflow-y-auto bg-[var(--rl-bg-canvas)] p-6">
       <div className="max-w-5xl mx-auto space-y-6">
         <div>
           <h1 className="text-lg font-bold text-white flex items-center gap-2">
-            <Activity className="w-5 h-5 text-[#1ce783]" /> API Monitors & Contract Health
+            <Activity className="w-5 h-5 text-[var(--rl-accent)]" /> API Monitors & Contract Health
           </h1>
           <p className="text-xs text-slate-400">
             Schedule and trigger server-side collection runs with real-time latency tracking and persistent run logs.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-3 rounded-xl border border-[#1c2e34] bg-[#10191c] p-4">
+        <div className="grid grid-cols-1 md:grid-cols-5 gap-3 rounded-xl border border-[var(--rl-border)] bg-[var(--rl-bg-panel)] p-4">
           <input
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Monitor name (e.g. Prod Checkout Health)"
-            className="md:col-span-2 rounded border border-[#273f47] bg-[#0b1113] px-3 py-2 text-xs text-slate-100"
+            className="md:col-span-2 rounded border border-[var(--rl-border-strong)] bg-[var(--rl-bg-canvas)] px-3 py-2 text-xs text-slate-100"
           />
           <select
             value={collectionId}
             onChange={(e) => setCollectionId(e.target.value)}
-            className="rounded border border-[#273f47] bg-[#0b1113] px-2.5 py-2 text-xs text-slate-100"
+            className="rounded border border-[var(--rl-border-strong)] bg-[var(--rl-bg-canvas)] px-2.5 py-2 text-xs text-slate-100"
           >
             {collections.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
@@ -819,7 +819,7 @@ export const MonitorsView: React.FC<{
             value={cronExpression}
             onChange={(e) => setCronExpression(e.target.value)}
             placeholder="*/15 * * * *"
-            className="rounded border border-[#273f47] bg-[#0b1113] px-2.5 py-2 font-mono text-xs text-slate-100"
+            className="rounded border border-[var(--rl-border-strong)] bg-[var(--rl-bg-canvas)] px-2.5 py-2 font-mono text-xs text-slate-100"
           />
           <button
             type="button"
@@ -838,7 +838,7 @@ export const MonitorsView: React.FC<{
               });
               setName('');
             }}
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#1ce783] px-4 py-2 text-xs font-bold text-[#04140c] hover:bg-[#3bf096]"
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[var(--rl-accent)] px-4 py-2 text-xs font-bold text-[var(--rl-accent-fg)] hover:bg-[var(--rl-accent-hover)]"
           >
             <Plus className="w-3.5 h-3.5" /> Create Monitor
           </button>
@@ -849,7 +849,7 @@ export const MonitorsView: React.FC<{
             const runs = monitorRuns.filter((r) => r.monitorId === m.id).slice(0, 5);
             const colName = collections.find((c) => c.id === m.collectionId)?.name || m.collectionId;
             return (
-              <div key={m.id} className="rounded-xl border border-[#1c2e34] bg-[#10191c] p-4 space-y-3">
+              <div key={m.id} className="rounded-xl border border-[var(--rl-border)] bg-[var(--rl-bg-panel)] p-4 space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <div className="flex items-center gap-2">
@@ -867,7 +867,7 @@ export const MonitorsView: React.FC<{
                       <h3 className="text-sm font-bold text-white">{m.name}</h3>
                     </div>
                     <p className="text-[11px] text-slate-400 mt-0.5">
-                      Collection: <span className="text-slate-200">{colName}</span> · Cron: <code className="text-[#00d4ff]">{m.cronExpression}</code>
+                      Collection: <span className="text-slate-200">{colName}</span> · Cron: <code className="text-[var(--rl-secondary)]">{m.cronExpression}</code>
                     </p>
                   </div>
                   <div className="flex items-center gap-1.5">
@@ -891,15 +891,15 @@ export const MonitorsView: React.FC<{
                 </div>
 
                 <div className="grid grid-cols-3 gap-2 text-center">
-                  <div className="rounded bg-[#0b1113] p-2 border border-[#1b2d33]/80">
+                  <div className="rounded bg-[var(--rl-bg-canvas)] p-2 border border-[var(--rl-border)]/80">
                     <p className="text-[10px] text-slate-500 uppercase">Status</p>
                     <p className="text-xs font-bold capitalize text-slate-200">{m.lastStatus}</p>
                   </div>
-                  <div className="rounded bg-[#0b1113] p-2 border border-[#1b2d33]/80">
+                  <div className="rounded bg-[var(--rl-bg-canvas)] p-2 border border-[var(--rl-border)]/80">
                     <p className="text-[10px] text-slate-500 uppercase">Pass Rate</p>
                     <p className="text-xs font-bold text-emerald-400">{m.lastPassRate}%</p>
                   </div>
-                  <div className="rounded bg-[#0b1113] p-2 border border-[#1b2d33]/80">
+                  <div className="rounded bg-[var(--rl-bg-canvas)] p-2 border border-[var(--rl-border)]/80">
                     <p className="text-[10px] text-slate-500 uppercase">Avg Latency</p>
                     <p className="text-xs font-bold text-sky-400">{m.lastLatencyMs} ms</p>
                   </div>
@@ -909,7 +909,7 @@ export const MonitorsView: React.FC<{
                   <div className="space-y-1">
                     <p className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">Recent Server Runs</p>
                     {runs.map((run) => (
-                      <div key={run.id} className="flex items-center justify-between rounded bg-[#0b1113] px-2.5 py-1.5 text-[11px] font-mono">
+                      <div key={run.id} className="flex items-center justify-between rounded bg-[var(--rl-bg-canvas)] px-2.5 py-1.5 text-[11px] font-mono">
                         <span className={run.status === 'passed' ? 'text-emerald-400' : 'text-rose-400'}>
                           {run.status === 'passed' ? '✔ PASS' : '✖ FAIL'} ({run.passedTests}/{run.passedTests + run.failedTests} tests)
                         </span>
@@ -963,12 +963,12 @@ export const VersioningView: React.FC<{
   }, [selectedCol, colVersions, baseVerId, compareVerId]);
 
   return (
-    <div className="flex-1 overflow-y-auto bg-[#0b1113] p-6">
+    <div className="flex-1 overflow-y-auto bg-[var(--rl-bg-canvas)] p-6">
       <div className="max-w-5xl mx-auto space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-lg font-bold text-white flex items-center gap-2">
-              <GitBranch className="w-5 h-5 text-[#1ce783]" /> Semantic Versioning, Releases & Visual Diff
+              <GitBranch className="w-5 h-5 text-[var(--rl-accent)]" /> Semantic Versioning, Releases & Visual Diff
             </h1>
             <p className="text-xs text-slate-400">
               Tag immutable semantic versions (`v1.0.0`, `v1.1.0`, `v2.0.0`), track branches & changelogs, diff endpoints, and roll back instantly.
@@ -977,7 +977,7 @@ export const VersioningView: React.FC<{
           <select
             value={selectedCol?.id || ''}
             onChange={(e) => { setColId(e.target.value); setBaseVerId(''); }}
-            className="rounded-md border border-[#273f47] bg-[#10191c] px-3 py-1.5 text-xs text-slate-100"
+            className="rounded-md border border-[var(--rl-border-strong)] bg-[var(--rl-bg-panel)] px-3 py-1.5 text-xs text-slate-100"
           >
             {collections.map((c) => (
               <option key={c.id} value={c.id}>{c.name} (Current: v{c.version})</option>
@@ -987,12 +987,12 @@ export const VersioningView: React.FC<{
 
         {/* Publish New Version Card */}
         {selectedCol && (
-          <div className="rounded-xl border border-[#1c2e34] bg-[#10191c] p-4 space-y-3">
+          <div className="rounded-xl border border-[var(--rl-border)] bg-[var(--rl-bg-panel)] p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
                 Create Semantic Version Snapshot
               </h2>
-              <span className="rounded bg-[#1ce783]/20 px-2 py-0.5 font-mono text-xs font-bold text-[#1ce783]">
+              <span className="rounded bg-[var(--rl-accent-soft)] px-2 py-0.5 font-mono text-xs font-bold text-[var(--rl-accent)]">
                 v{selectedCol.version} → v{nextVersion}
               </span>
             </div>
@@ -1000,7 +1000,7 @@ export const VersioningView: React.FC<{
               <select
                 value={releaseType}
                 onChange={(e) => setReleaseType(e.target.value as 'patch' | 'minor' | 'major')}
-                className="rounded border border-[#273f47] bg-[#0b1113] px-2.5 py-2 text-xs text-slate-100"
+                className="rounded border border-[var(--rl-border-strong)] bg-[var(--rl-bg-canvas)] px-2.5 py-2 text-xs text-slate-100"
               >
                 <option value="patch">Patch (bug fix)</option>
                 <option value="minor">Minor (new endpoints)</option>
@@ -1011,14 +1011,14 @@ export const VersioningView: React.FC<{
                 value={branch}
                 onChange={(e) => setBranch(e.target.value)}
                 placeholder="Branch (e.g. main, feat/v2)"
-                className="rounded border border-[#273f47] bg-[#0b1113] px-2.5 py-2 font-mono text-xs text-slate-100"
+                className="rounded border border-[var(--rl-border-strong)] bg-[var(--rl-bg-canvas)] px-2.5 py-2 font-mono text-xs text-slate-100"
               />
               <input
                 type="text"
                 value={changelog}
                 onChange={(e) => setChangelog(e.target.value)}
                 placeholder="Release notes / changelog..."
-                className="md:col-span-2 rounded border border-[#273f47] bg-[#0b1113] px-2.5 py-2 text-xs text-slate-100"
+                className="md:col-span-2 rounded border border-[var(--rl-border-strong)] bg-[var(--rl-bg-canvas)] px-2.5 py-2 text-xs text-slate-100"
               />
             </div>
             <div className="flex justify-end">
@@ -1033,7 +1033,7 @@ export const VersioningView: React.FC<{
                   );
                   setChangelog('');
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#1ce783] px-4 py-2 text-xs font-bold text-[#04140c] hover:bg-[#3bf096]"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--rl-accent)] px-4 py-2 text-xs font-bold text-[var(--rl-accent-fg)] hover:bg-[var(--rl-accent-hover)]"
               >
                 <Sparkles className="w-3.5 h-3.5" /> Publish v{nextVersion}
               </button>
@@ -1043,7 +1043,7 @@ export const VersioningView: React.FC<{
 
         {/* Diff Explorer */}
         {colVersions.length > 0 && diffResult && (
-          <div className="rounded-xl border border-[#1c2e34] bg-[#10191c] p-4 space-y-3">
+          <div className="rounded-xl border border-[var(--rl-border)] bg-[var(--rl-bg-panel)] p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
                 <GitCompare className="w-4 h-4 text-sky-400" /> Semantic Endpoint Diff
@@ -1052,7 +1052,7 @@ export const VersioningView: React.FC<{
                 <select
                   value={baseVerId || colVersions[0]?.id || ''}
                   onChange={(e) => setBaseVerId(e.target.value)}
-                  className="rounded border border-[#273f47] bg-[#0b1113] px-2 py-1 font-mono text-xs text-slate-200"
+                  className="rounded border border-[var(--rl-border-strong)] bg-[var(--rl-bg-canvas)] px-2 py-1 font-mono text-xs text-slate-200"
                 >
                   {colVersions.map((v) => (
                     <option key={v.id} value={v.id}>{v.versionTag} ({v.branch})</option>
@@ -1062,7 +1062,7 @@ export const VersioningView: React.FC<{
                 <select
                   value={compareVerId}
                   onChange={(e) => setCompareVerId(e.target.value)}
-                  className="rounded border border-[#273f47] bg-[#0b1113] px-2 py-1 font-mono text-xs text-slate-200"
+                  className="rounded border border-[var(--rl-border-strong)] bg-[var(--rl-bg-canvas)] px-2 py-1 font-mono text-xs text-slate-200"
                 >
                   <option value="current">Current Working Draft</option>
                   {colVersions.map((v) => (
@@ -1074,7 +1074,7 @@ export const VersioningView: React.FC<{
 
             <div className="flex items-center gap-3 text-xs font-mono">
               <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-emerald-300">+{diffResult.summary.added} added</span>
-              <span className="rounded bg-amber-500/15 px-2 py-0.5 text-[#00d4ff]">~{diffResult.summary.modified} modified</span>
+              <span className="rounded bg-amber-500/15 px-2 py-0.5 text-[var(--rl-secondary)]">~{diffResult.summary.modified} modified</span>
               <span className="rounded bg-rose-500/15 px-2 py-0.5 text-rose-300">-{diffResult.summary.removed} removed</span>
               <span className="rounded bg-slate-800 px-2 py-0.5 text-slate-400">{diffResult.summary.unchanged} unchanged</span>
             </div>
@@ -1106,10 +1106,10 @@ export const VersioningView: React.FC<{
         <div className="space-y-2">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">Version History ({colVersions.length})</h3>
           {colVersions.map((ver) => (
-            <div key={ver.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#1c2e34] bg-[#10191c] p-4">
+            <div key={ver.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--rl-border)] bg-[var(--rl-bg-panel)] p-4">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="rounded bg-[#1ce783]/20 px-2 py-0.5 font-mono text-xs font-bold text-[#1ce783]">
+                  <span className="rounded bg-[var(--rl-accent-soft)] px-2 py-0.5 font-mono text-xs font-bold text-[var(--rl-accent)]">
                     {ver.versionTag}
                   </span>
                   <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-[11px] text-sky-300">
@@ -1124,7 +1124,7 @@ export const VersioningView: React.FC<{
                 <button
                   type="button"
                   onClick={() => onRollbackVersion(selectedCol, ver)}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-[#273f47] bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-amber-500/50 hover:text-[#00d4ff]"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[var(--rl-border-strong)] bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-amber-500/50 hover:text-[var(--rl-secondary)]"
                 >
                   <RotateCcw className="w-3.5 h-3.5" /> Restore Snapshot
                 </button>
@@ -1179,35 +1179,35 @@ export const PipelinesView: React.FC<{
   };
 
   return (
-    <div className="flex-1 overflow-y-auto bg-[#0b1113] p-6">
+    <div className="flex-1 overflow-y-auto bg-[var(--rl-bg-canvas)] p-6">
       <div className="max-w-5xl mx-auto space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-lg font-bold text-white flex items-center gap-2">
-              <Workflow className="w-5 h-5 text-[#1ce783]" /> CI/CD Pipeline & Open-Source CLI Generator
+              <Workflow className="w-5 h-5 text-[var(--rl-accent)]" /> CI/CD Pipeline & Open-Source CLI Generator
             </h1>
             <p className="text-xs text-slate-400">
-              Generate drop-in GitHub Actions, GitLab CI, Jenkinsfile, and headless <code className="text-emerald-300">veridian</code> CLI commands with JUnit XML reports.
+              Generate drop-in GitHub Actions, GitLab CI, Jenkinsfile, and headless <code className="text-emerald-300">reqlab</code> CLI commands with JUnit XML reports.
             </p>
           </div>
           {selectedCol && (
             <button
               type="button"
               onClick={() => downloadFile(`${slug}.postman_collection.json`, JSON.stringify(exportPostmanV21(selectedCol), null, 2))}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#273f47] bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[var(--rl-border-strong)] bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700"
             >
               <Download className="w-3.5 h-3.5" /> Export Collection JSON
             </button>
           )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-3 rounded-xl border border-[#1c2e34] bg-[#10191c] p-4">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-3 rounded-xl border border-[var(--rl-border)] bg-[var(--rl-bg-panel)] p-4">
           <div>
             <label className="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">Collection</label>
             <select
               value={selectedCol?.id || ''}
               onChange={(e) => setColId(e.target.value)}
-              className="w-full rounded border border-[#273f47] bg-[#0b1113] px-2.5 py-2 text-xs text-slate-100"
+              className="w-full rounded border border-[var(--rl-border-strong)] bg-[var(--rl-bg-canvas)] px-2.5 py-2 text-xs text-slate-100"
             >
               {collections.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
@@ -1217,7 +1217,7 @@ export const PipelinesView: React.FC<{
             <select
               value={envId}
               onChange={(e) => setEnvId(e.target.value)}
-              className="w-full rounded border border-[#273f47] bg-[#0b1113] px-2.5 py-2 text-xs text-slate-100"
+              className="w-full rounded border border-[var(--rl-border-strong)] bg-[var(--rl-bg-canvas)] px-2.5 py-2 text-xs text-slate-100"
             >
               <option value="">None</option>
               {environments.filter((e) => e.scope === 'environment').map((e) => (
@@ -1231,7 +1231,7 @@ export const PipelinesView: React.FC<{
               type="text"
               value={cron}
               onChange={(e) => setCron(e.target.value)}
-              className="w-full rounded border border-[#273f47] bg-[#0b1113] px-2.5 py-2 font-mono text-xs text-slate-100"
+              className="w-full rounded border border-[var(--rl-border-strong)] bg-[var(--rl-bg-canvas)] px-2.5 py-2 font-mono text-xs text-slate-100"
             />
           </div>
           <div className="flex flex-col justify-between">
@@ -1243,31 +1243,31 @@ export const PipelinesView: React.FC<{
                 max={20}
                 value={iterations}
                 onChange={(e) => setIterations(Math.max(1, Number(e.target.value) || 1))}
-                className="w-16 rounded border border-[#273f47] bg-[#0b1113] px-2 py-1 text-xs text-slate-100"
+                className="w-16 rounded border border-[var(--rl-border-strong)] bg-[var(--rl-bg-canvas)] px-2 py-1 text-xs text-slate-100"
               />
             </div>
             <label className="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
-              <input type="checkbox" checked={bail} onChange={(e) => setBail(e.target.checked)} className="accent-[#1ce783]" />
+              <input type="checkbox" checked={bail} onChange={(e) => setBail(e.target.checked)} className="accent-[var(--rl-accent)]" />
               Fail fast (--bail)
             </label>
           </div>
         </div>
 
-        <div className="rounded-xl border border-[#1c2e34] bg-[#10191c] overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1c2e34] px-4 py-2.5">
+        <div className="rounded-xl border border-[var(--rl-border)] bg-[var(--rl-bg-panel)] overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--rl-border)] px-4 py-2.5">
             <div className="flex gap-1.5">
               {[
                 { id: 'github-actions', label: 'GitHub Actions' },
                 { id: 'gitlab-ci', label: 'GitLab CI' },
                 { id: 'jenkins', label: 'Jenkinsfile' },
-                { id: 'cli', label: 'Veridian CLI' },
+                { id: 'cli', label: 'ReqLab CLI' },
               ].map((p) => (
                 <button
                   key={p.id}
                   type="button"
                   onClick={() => setProvider(p.id as typeof provider)}
                   className={`rounded px-3 py-1 text-xs font-semibold transition ${
-                    provider === p.id ? 'bg-[#1ce783] text-[#04140c] font-bold' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                    provider === p.id ? 'bg-[var(--rl-accent)] text-[var(--rl-accent-fg)] font-bold' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                   }`}
                 >
                   {p.label}
@@ -1296,7 +1296,7 @@ export const PipelinesView: React.FC<{
               </button>
             </div>
           </div>
-          <pre className="p-4 font-mono text-xs text-emerald-200 overflow-x-auto whitespace-pre leading-relaxed bg-[#070b0c]">
+          <pre className="p-4 font-mono text-xs text-emerald-200 overflow-x-auto whitespace-pre leading-relaxed bg-[var(--rl-bg-deep)]">
             {generated}
           </pre>
         </div>
@@ -1327,14 +1327,14 @@ export const ApiDocsView: React.FC<{
   }
 
   return (
-    <div className="flex-1 overflow-y-auto bg-[#0b1113] p-6">
+    <div className="flex-1 overflow-y-auto bg-[var(--rl-bg-canvas)] p-6">
       <div className="max-w-5xl mx-auto space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1c2e34] pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--rl-border)] pb-4">
           <div>
             <div className="flex items-center gap-2">
-              <BookOpen className="w-5 h-5 text-[#1ce783]" />
+              <BookOpen className="w-5 h-5 text-[var(--rl-accent)]" />
               <h1 className="text-xl font-bold text-white">{selectedCol.name}</h1>
-              <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-xs text-[#00d4ff]">
+              <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-xs text-[var(--rl-secondary)]">
                 v{selectedCol.version}
               </span>
             </div>
@@ -1345,14 +1345,14 @@ export const ApiDocsView: React.FC<{
             <select
               value={selectedCol.id}
               onChange={(e) => setColId(e.target.value)}
-              className="rounded border border-[#273f47] bg-[#10191c] px-2.5 py-1.5 text-xs text-slate-100"
+              className="rounded border border-[var(--rl-border-strong)] bg-[var(--rl-bg-panel)] px-2.5 py-1.5 text-xs text-slate-100"
             >
               {collections.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
             <select
               value={snippetLang}
               onChange={(e) => setSnippetLang(e.target.value)}
-              className="rounded border border-[#273f47] bg-[#10191c] px-2.5 py-1.5 text-xs text-slate-100"
+              className="rounded border border-[var(--rl-border-strong)] bg-[var(--rl-bg-panel)] px-2.5 py-1.5 text-xs text-slate-100"
             >
               <option value="curl">cURL</option>
               <option value="javascript-fetch">JS Fetch</option>
@@ -1365,7 +1365,7 @@ export const ApiDocsView: React.FC<{
               className={`inline-flex items-center gap-1 rounded border px-2.5 py-1.5 text-xs font-semibold ${
                 selectedCol.isPublic
                   ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
-                  : 'border-[#273f47] bg-slate-800 text-slate-300'
+                  : 'border-[var(--rl-border-strong)] bg-slate-800 text-slate-300'
               }`}
             >
               {selectedCol.isPublic ? <Globe className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
@@ -1381,7 +1381,7 @@ export const ApiDocsView: React.FC<{
             <button
               type="button"
               onClick={() => downloadFile(`${selectedCol.name.toLowerCase().replace(/\s+/g, '-')}-openapi.json`, JSON.stringify(exportOpenApi(selectedCol), null, 2))}
-              className="inline-flex items-center gap-1 rounded bg-[#1ce783] px-3 py-1.5 text-xs font-bold text-[#04140c] hover:bg-[#3bf096]"
+              className="inline-flex items-center gap-1 rounded bg-[var(--rl-accent)] px-3 py-1.5 text-xs font-bold text-[var(--rl-accent-fg)] hover:bg-[var(--rl-accent-hover)]"
             >
               <Download className="w-3.5 h-3.5" /> OpenAPI 3.0
             </button>
@@ -1390,11 +1390,11 @@ export const ApiDocsView: React.FC<{
 
         <div className="space-y-5">
           {flat.map((r) => (
-            <div key={r.id} className="grid grid-cols-1 lg:grid-cols-2 gap-4 rounded-xl border border-[#1c2e34] bg-[#10191c] p-5">
+            <div key={r.id} className="grid grid-cols-1 lg:grid-cols-2 gap-4 rounded-xl border border-[var(--rl-border)] bg-[var(--rl-bg-panel)] p-5">
               <div className="space-y-2.5">
                 {r.folderPath && <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">{r.folderPath}</span>}
                 <h2 className="text-base font-bold text-white">{r.name}</h2>
-                <div className="flex items-center gap-2 rounded bg-[#0b1113] border border-[#1c2e34] px-3 py-1.5 font-mono text-xs">
+                <div className="flex items-center gap-2 rounded bg-[var(--rl-bg-canvas)] border border-[var(--rl-border)] px-3 py-1.5 font-mono text-xs">
                   <span className={`font-bold ${methodBadgeColor(r.method, r.protocol)}`}>{r.method}</span>
                   <span className="text-slate-300 break-all">{r.url}</span>
                 </div>
@@ -1404,7 +1404,7 @@ export const ApiDocsView: React.FC<{
                     <p className="text-[11px] font-semibold text-slate-400 mb-1">Query Parameters</p>
                     <div className="space-y-1 font-mono text-xs">
                       {r.params.map((p) => (
-                        <div key={p.id} className="flex items-center justify-between rounded bg-[#0b1113] px-2.5 py-1">
+                        <div key={p.id} className="flex items-center justify-between rounded bg-[var(--rl-bg-canvas)] px-2.5 py-1">
                           <span className="text-sky-300">{p.key}</span>
                           <span className="text-slate-400">{p.value}</span>
                         </div>
@@ -1417,7 +1417,7 @@ export const ApiDocsView: React.FC<{
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
                   Example Request ({snippetLang})
                 </span>
-                <pre className="flex-1 rounded-lg border border-[#1c2e34] bg-[#070b0c] p-3 font-mono text-[11px] text-emerald-200 overflow-x-auto whitespace-pre-wrap">
+                <pre className="flex-1 rounded-lg border border-[var(--rl-border)] bg-[var(--rl-bg-deep)] p-3 font-mono text-[11px] text-emerald-200 overflow-x-auto whitespace-pre-wrap">
                   {generateCodeSnippet(r, snippetLang, mergedVars, selectedCol.auth)}
                 </pre>
               </div>

@@ -9,10 +9,10 @@ const desktopDir = path.resolve(process.cwd(), 'desktop');
 
 test('Desktop: Electron package manifest & electron-builder targets are valid', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(desktopDir, 'package.json'), 'utf8'));
-  assert.equal(pkg.name, 'veridian-desktop');
+  assert.equal(pkg.name, 'reqlab-desktop');
   assert.equal(pkg.main, 'main.cjs');
-  assert.equal(pkg.build.appId, 'dev.veridian.studio');
-  assert.equal(pkg.build.productName, 'Veridian');
+  assert.equal(pkg.build.appId, 'dev.reqlab.studio');
+  assert.equal(pkg.build.productName, 'ReqLab');
   assert.ok(pkg.build.mac?.target?.length >= 1);
   assert.ok(pkg.build.win?.target?.length >= 1);
   assert.ok(pkg.build.linux?.target?.length >= 1);
@@ -45,7 +45,7 @@ test('Desktop: Embedded Express server boots cleanly with full local proxy enabl
     const res = await fetch(`http://127.0.0.1:${port}/api/health`);
     assert.equal(res.status, 200);
     const data = await res.json();
-    assert.equal(data.name, 'Veridian');
+    assert.equal(data.name, 'ReqLab');
     assert.equal(data.demoMode, false);
   } finally {
     if (srv) await new Promise((resolve) => srv.close(resolve));

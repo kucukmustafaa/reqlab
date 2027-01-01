@@ -1,5 +1,5 @@
 name: Feature Request
-description: Propose a new feature or protocol integration for Veridian
+description: Propose a new feature or protocol integration for ReqLab
 title: "[Feature]: "
 labels: ["enhancement"]
 body:
@@ -14,6 +14,6 @@ body:
     id: proposal
     attributes:
       label: Proposed Solution
-      description: Describe how you envision this feature working in Veridian.
+      description: Describe how you envision this feature working in ReqLab.
     validations:
       required: true

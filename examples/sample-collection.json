@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "Veridian CI Sample Collection",
+    "name": "ReqLab CI Sample Collection",
     "description": "End-to-end sample Postman v2.1 collection for CLI & CI smoke testing",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
@@ -19,7 +19,7 @@
               "pm.test('Service reports ok', () => {",
               "  const data = pm.response.json();",
               "  pm.expect(data.status).to.equal('ok');",
-              "  pm.expect(data.name).to.equal('Veridian');",
+              "  pm.expect(data.name).to.equal('ReqLab');",
               "});"
             ]
           }

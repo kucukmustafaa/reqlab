@@ -1,29 +1,38 @@
 <p align="center">
-  <img src="docs/assets/social-preview.jpg" alt="Veridian — Open-Source API Studio (Desktop, Web & CLI)" width="100%" style="border-radius: 12px;" />
+  <img src="docs/assets/social-preview.jpg" alt="ReqLab — Open-Source API Studio (Desktop, Web & CLI)" width="100%" style="border-radius: 12px;" />
 </p>
 
-<h1 align="center">Veridian (<code>veridian</code>)</h1>
+<h1 align="center">ReqLab (<code>reqlab</code>)</h1>
 
 <p align="center">
   <strong>Open-Source Desktop, Web & CLI API Studio — All Pro Features Unlocked, Zero Paywalls.</strong>
 </p>
 
 <p align="center">
-  <a href="https://github.com/kucukmustafaa/veridian/actions/workflows/ci.yml"><img src="https://github.com/kucukmustafaa/veridian/actions/workflows/ci.yml/badge.svg" alt="CI Pipeline" /></a>
-  <a href="https://github.com/kucukmustafaa/veridian/actions/workflows/desktop-release.yml"><img src="https://github.com/kucukmustafaa/veridian/actions/workflows/desktop-release.yml/badge.svg" alt="Desktop Builds" /></a>
-  <a href="https://github.com/kucukmustafaa/veridian/releases"><img src="https://img.shields.io/badge/release-v1.1.0-1ce783?labelColor=0b1113" alt="Release v1.1.0" /></a>
+  <a href="https://github.com/kucukmustafaa/reqlab/actions/workflows/ci.yml"><img src="https://github.com/kucukmustafaa/reqlab/actions/workflows/ci.yml/badge.svg" alt="CI Pipeline" /></a>
+  <a href="https://github.com/kucukmustafaa/reqlab/actions/workflows/desktop-release.yml"><img src="https://github.com/kucukmustafaa/reqlab/actions/workflows/desktop-release.yml/badge.svg" alt="Desktop Builds" /></a>
+  <a href="https://github.com/kucukmustafaa/reqlab/releases"><img src="https://img.shields.io/badge/release-v1.2.0-1ce783?labelColor=0b1113" alt="Release v1.2.0" /></a>
+  <a href="https://github.com/kucukmustafaa/reqlab/discussions"><img src="https://img.shields.io/badge/Discussions-Open-00d4ff?labelColor=0b1113" alt="GitHub Discussions" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-00d4ff?labelColor=0b1113" alt="License: MIT" /></a>
 </p>
 
-**Veridian** is a 100% open-source, self-hostable **Desktop (macOS, Windows, Linux)**, **Web**, and **CLI** API studio, live mock server, contract monitor, semantic versioning platform, and CI/CD test runner — designed with an observability-grade obsidian & emerald interface and **every Pro feature included for free**.
+**ReqLab** is a 100% open-source, self-hostable **Desktop (macOS, Windows, Linux)**, **Web**, and **CLI** API studio, live mock server, contract monitor, semantic versioning platform, and CI/CD test runner — designed with an observability-grade obsidian & emerald interface and **every Pro feature included for free**.
+
+## Interactive Tour (GIF)
+
+<p align="center">
+  <img src="docs/assets/demo.gif" alt="ReqLab Product Tour — Workbench, Live Mock Servers, Semantic Versioning & CI/CD Pipelines" width="100%" style="border-radius: 10px;" />
+</p>
 
 ## Screenshots
 
-### Multi-Protocol API Workbench & `pm.*` Test Scripting
-![Veridian Workbench](docs/screenshots/workbench.png)
+| Workbench & `pm.*` Tests | Live Hosted Mock Servers |
+| :---: | :---: |
+| ![ReqLab Workbench](docs/screenshots/workbench.png) | ![ReqLab Mock Servers](docs/screenshots/mocks.png) |
 
-### CI/CD Pipeline & Headless CLI Generator
-![Veridian CI/CD Pipelines](docs/screenshots/pipelines.png)
+| Semantic Versioning & Visual Diff | CI/CD Pipeline & `reqlab` CLI |
+| :---: | :---: |
+| ![ReqLab Versioning](docs/screenshots/versions.png) | ![ReqLab Pipelines](docs/screenshots/pipelines.png) |
 
 ---
 
@@ -32,6 +41,7 @@
 | Module | Capabilities |
 | --- | --- |
 | **Desktop App (macOS, Windows, Linux)** | Native Electron studio (`desktop/`) with embedded local engine, zero CORS limits, offline-ready local proxying, and hardened `contextIsolation` + `sandbox` security |
+| **3 Live Studio Themes** | Instant 1-click theme switcher in the header: **Emerald Pulse** (`#1ce783`), **Ember Orange** (`#ff6c37`), and **Midnight Indigo** (`#818cf8`) |
 | **Multi-Protocol Client** | HTTP/REST (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, `OPTIONS`), **GraphQL** (Query + Variables), **WebSocket** live frame inspector, **SSE (Server-Sent Events)** real-time stream viewer |
 | **CORS-Free Proxy & Timing** | Server-side execution proxy (`/api/proxy`) with SSRF protection, TTFB + Transfer timing breakdown, cookie/header capture, and binary preview |
 | **Scripting & Assertions** | `pm.*` Pre-request & Post-response sandbox (`pm.test`, `pm.expect` Chai assertions, `pm.response.to.have.*`, `pm.environment/globals`, dynamic `{{$guid}}`, `{{$isoTimestamp}}`, `{{$randomEmail}}`) |
@@ -39,18 +49,18 @@
 | **Live Hosted Mock Servers** | Unique slug-keyed `/mock/:slug/*` endpoints supporting `:param` & `*` wildcards, custom status codes, simulated latency, headers, sandboxed CSP, and hit counters |
 | **API Contract Monitors** | Authenticated server-side monitor runner (`/api/monitors/run`) recording pass-rate, latency, and persistent run logs |
 | **Semantic Versioning & Diffs** | Immutable `vMajor.Minor.Patch` collection snapshots, branch labels, release changelogs, visual endpoint diffs (`+added`, `~modified`, `-removed`), and 1-click rollback |
-| **CI/CD Pipelines & `veridian` CLI** | Headless CLI (`bin/veridian.js`) with `cli`, `json`, and `junit` XML reporters + visual generator for GitHub Actions, GitLab CI, and Jenkinsfile |
+| **CI/CD Pipelines & `reqlab` CLI** | Headless CLI (`bin/reqlab.js`) with `cli`, `json`, and `junit` XML reporters + visual generator for GitHub Actions, GitLab CI, and Jenkinsfile |
 | **Import / Export & Docs** | Import **Collection v2.1**, **OpenAPI 3.0 / Swagger 2.0 (JSON & YAML)**, and **cURL**; export Markdown Docs, OpenAPI 3.0, and 8-language code snippets |
 
 ---
 
 ## Desktop App (macOS, Windows & Linux)
 
-Download pre-built installers directly from [GitHub Releases](https://github.com/kucukmustafaa/veridian/releases) (`.dmg` for macOS, `.exe` for Windows, `.AppImage` / `.deb` for Linux), or launch locally from source:
+Download pre-built installers directly from [GitHub Releases](https://github.com/kucukmustafaa/reqlab/releases) (`.dmg` for macOS, `.exe` for Windows, `.AppImage` / `.deb` for Linux), or launch locally from source:
 
 ```bash
-git clone https://github.com/kucukmustafaa/veridian.git
-cd veridian
+git clone https://github.com/kucukmustafaa/reqlab.git
+cd reqlab
 cp firebase-applet-config.example.json firebase-applet-config.json
 npm install
 npm run desktop:install
@@ -70,8 +80,8 @@ npm run desktop:build:linux  # Linux (.AppImage & .deb)
 ## Web & Self-Hosted Server Quick Start
 
 ```bash
-git clone https://github.com/kucukmustafaa/veridian.git
-cd veridian
+git clone https://github.com/kucukmustafaa/reqlab.git
+cd reqlab
 cp firebase-applet-config.example.json firebase-applet-config.json
 npm install
 npm run build
@@ -81,17 +91,17 @@ npm start
 
 Built-in interactive demo endpoints are immediately available at `/api/health`, `/api/demo/items`, `/api/demo/auth-check`, `/api/demo/graphql`, and `/api/demo/sse`.
 
-## Headless CLI (`veridian`)
+## Headless CLI (`reqlab`)
 
 ```bash
 # Run a collection with an environment and emit JUnit XML + CLI output
-npx veridian run examples/sample-collection.json -e examples/sample-env.json --reporters cli,junit
+npx reqlab run examples/sample-collection.json -e examples/sample-env.json --reporters cli,junit
 
 # Validate a collection file
-npx veridian validate examples/sample-collection.json
+npx reqlab validate examples/sample-collection.json
 
 # Convert OpenAPI 3.0 (YAML or JSON) to Collection v2.1 JSON
-npx veridian convert --from openapi --to postman -i openapi.yaml -o collection.json
+npx reqlab convert --from openapi --to postman -i openapi.yaml -o collection.json
 ```
 
 ## Automated Test Suite (Unit + E2E + Chaos + Desktop)
@@ -107,12 +117,12 @@ npm test              # Run all 4 test suites together
 ## Semantic Versioning & Releases
 
 ```bash
-npm run release:patch   # 1.1.0 -> 1.1.1
-npm run release:minor   # 1.1.0 -> 1.2.0
-npm run release:major   # 1.1.0 -> 2.0.0
+npm run release:patch   # 1.2.0 -> 1.2.1
+npm run release:minor   # 1.2.0 -> 1.3.0
+npm run release:major   # 1.2.0 -> 2.0.0
 ```
 
-Pushing a `v*.*.*` tag automatically runs [`.github/workflows/release.yml`](.github/workflows/release.yml) and [`.github/workflows/desktop-release.yml`](.github/workflows/desktop-release.yml) to verify all tests, publish the GitHub Release, and attach macOS, Windows, and Linux desktop installers.
+Pushing a `v*.*.*` tag automatically runs [`.github/workflows/release.yml`](.github/workflows/release.yml), [`.github/workflows/desktop-release.yml`](.github/workflows/desktop-release.yml), and [`.github/workflows/npm-publish.yml`](.github/workflows/npm-publish.yml) to verify all tests, publish the GitHub Release, attach macOS/Windows/Linux desktop installers, and publish `reqlab` to npm.
 
 ---
 
