@@ -11,6 +11,7 @@
 <p align="center">
   <a href="https://github.com/kucukmustafaa/reqlab/actions/workflows/ci.yml"><img src="https://github.com/kucukmustafaa/reqlab/actions/workflows/ci.yml/badge.svg" alt="CI Pipeline" /></a>
   <a href="https://github.com/kucukmustafaa/reqlab/actions/workflows/desktop-release.yml"><img src="https://github.com/kucukmustafaa/reqlab/actions/workflows/desktop-release.yml/badge.svg" alt="Desktop Builds" /></a>
+  <a href="https://github.com/kucukmustafaa/reqlab/actions/workflows/docker-publish.yml"><img src="https://github.com/kucukmustafaa/reqlab/actions/workflows/docker-publish.yml/badge.svg" alt="Docker GHCR" /></a>
   <a href="https://github.com/kucukmustafaa/reqlab/releases"><img src="https://img.shields.io/badge/release-v1.2.0-1ce783?labelColor=0b1113" alt="Release v1.2.0" /></a>
   <a href="https://github.com/kucukmustafaa/reqlab/discussions"><img src="https://img.shields.io/badge/Discussions-Open-00d4ff?labelColor=0b1113" alt="GitHub Discussions" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-00d4ff?labelColor=0b1113" alt="License: MIT" /></a>
@@ -77,7 +78,24 @@ npm run desktop:build:linux  # Linux (.AppImage & .deb)
 
 ---
 
-## Web & Self-Hosted Server Quick Start
+## One-Line Docker Self-Host (GHCR)
+
+Multi-arch images (`linux/amd64` + `linux/arm64`) are published automatically to GitHub Container Registry on every release:
+
+```bash
+docker run -d --name reqlab -p 8080:8080 --restart unless-stopped ghcr.io/kucukmustafaa/reqlab:latest
+# Open http://localhost:8080
+```
+
+Or launch with Docker Compose:
+
+```bash
+docker compose up -d
+```
+
+---
+
+## Web & Self-Hosted Server Quick Start (From Source)
 
 ```bash
 git clone https://github.com/kucukmustafaa/reqlab.git
@@ -122,7 +140,7 @@ npm run release:minor   # 1.2.0 -> 1.3.0
 npm run release:major   # 1.2.0 -> 2.0.0
 ```
 
-Pushing a `v*.*.*` tag automatically runs [`.github/workflows/release.yml`](.github/workflows/release.yml), [`.github/workflows/desktop-release.yml`](.github/workflows/desktop-release.yml), and [`.github/workflows/npm-publish.yml`](.github/workflows/npm-publish.yml) to verify all tests, publish the GitHub Release, attach macOS/Windows/Linux desktop installers, and publish `reqlab` to npm.
+Pushing a `v*.*.*` tag automatically runs [`.github/workflows/release.yml`](.github/workflows/release.yml), [`.github/workflows/desktop-release.yml`](.github/workflows/desktop-release.yml), [`.github/workflows/docker-publish.yml`](.github/workflows/docker-publish.yml), and [`.github/workflows/npm-publish.yml`](.github/workflows/npm-publish.yml) to verify all tests, publish the GitHub Release, attach macOS/Windows/Linux desktop installers, push multi-arch Docker images to GHCR, and publish `reqlab` to npm.
 
 ---
 

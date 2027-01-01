@@ -746,9 +746,9 @@ function matchRoutePattern(pattern, targetPath) {
 const isDirectRun = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isDirectRun) {
   const port = Number(process.env.PORT) || 8080;
-  const host = process.env.K_SERVICE ? '0.0.0.0' : '127.0.0.1';
+  const host = process.env.HOST || (process.env.K_SERVICE ? '0.0.0.0' : '127.0.0.1');
   const app = createApp();
   app.listen(port, host, () => {
-    console.log(`ReqLab v${pkg.version} listening on http://localhost:${port}`);
+    console.log(`ReqLab v${pkg.version} listening on http://${host === '0.0.0.0' ? 'localhost' : host}:${port}`);
   });
 }

@@ -1,0 +1,25 @@
+services:
+  reqlab:
+    image: ghcr.io/kucukmustafaa/reqlab:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: reqlab
+    restart: unless-stopped
+    ports:
+      - "${REQLAB_PORT:-8080}:8080"
+    environment:
+      NODE_ENV: production
+      PORT: "8080"
+      HOST: "0.0.0.0"
+      # Optional: enable per-IP proxy rate limiting (requests/minute; 0 = unlimited for local/self-hosted use)
+      RATE_LIMIT_MAX: "${RATE_LIMIT_MAX:-0}"
+    # Optional: mount your own Firebase project config for Google Sign-In & cloud sync
+    # volumes:
+    #   - ./firebase-applet-config.json:/app/firebase-applet-config.json:ro
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s

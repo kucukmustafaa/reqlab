@@ -21,4 +21,5 @@ junit-report.xml
 .gitconfig
 .config/
 .local/
+.docker/
 kucukmustafaa/

@@ -20,4 +20,8 @@ junit-report.xml
 .profile
 .config/
 .local/
+.docker/
 kucukmustafaa/
+Dockerfile
+.dockerignore
+docker-compose.yml

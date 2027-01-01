@@ -1,0 +1,41 @@
+# Git & CI metadata
+.git/
+.github/
+.gitignore
+.gcloudignore
+
+# Dependencies & build artifacts
+node_modules/
+dist/
+coverage/
+junit-report.xml
+*.log
+*.tsbuildinfo
+
+# Desktop Electron build & docs
+desktop/
+release-desktop/
+docs/
+tests/
+scripts/
+
+# Local secrets / personal Firebase project files (never bake into public image)
+.env
+.env.*
+.firebaserc
+firebase-applet-config.json
+firestore.rules
+
+# Host home-directory files when building from /home/antigravity
+.gemini/
+.gradle/
+.android/
+.npm/
+.bashrc
+.bash_logout
+.profile
+.config/
+.local/
+.docker/
+kucukmustafaa/
+upload/
