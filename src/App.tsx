@@ -111,6 +111,21 @@ function deleteNodeInTree(nodes: CollectionNode[], nodeId: string): CollectionNo
     .map((n) => (n.kind === 'folder' ? { ...n, items: deleteNodeInTree(n.items, nodeId) } : n));
 }
 
+function refreshLocalStarterEnvs(envs: EnvironmentDoc[], currentOrigin: string): EnvironmentDoc[] {
+  return envs.map((env) => {
+    if (env.id !== 'starter-env-demo') return env;
+    return {
+      ...env,
+      variables: env.variables.map((v) => {
+        if (v.key === 'baseUrl' && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(String(v.value || '').trim())) {
+          return { ...v, value: currentOrigin };
+        }
+        return v;
+      }),
+    };
+  });
+}
+
 function readBrowserState(): Partial<PersistedStudioState> | null {
   try {
     const raw = window.localStorage.getItem(LOCAL_STORAGE_KEY);
@@ -122,7 +137,7 @@ function readBrowserState(): Partial<PersistedStudioState> | null {
 }
 
 export default function App() {
-  const origin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:8080';
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'http://127.0.0.1:8080';
   const starterWorkspaces = useMemo(() => getStarterWorkspaces(), []);
   const starterEnvs = useMemo(() => getStarterEnvironments(origin), [origin]);
   const starterCols = useMemo(() => getStarterCollections(), []);
@@ -142,7 +157,7 @@ export default function App() {
     initialLocal?.collection_versions?.length ? initialLocal.collection_versions : starterVersions
   );
   const [environments, setEnvironments] = useState<EnvironmentDoc[]>(
-    initialLocal?.environments?.length ? initialLocal.environments : starterEnvs
+    initialLocal?.environments?.length ? refreshLocalStarterEnvs(initialLocal.environments, origin) : starterEnvs
   );
   const [mocks, setMocks] = useState<MockServerDoc[]>(
     initialLocal?.mock_servers?.length ? initialLocal.mock_servers : starterMocks
@@ -232,7 +247,7 @@ export default function App() {
           if (s.workspaces?.length) setWorkspaces(s.workspaces);
           if (s.collections?.length) setCollections(s.collections);
           if (s.collection_versions?.length) setVersions(s.collection_versions);
-          if (s.environments?.length) setEnvironments(s.environments);
+          if (s.environments?.length) setEnvironments(refreshLocalStarterEnvs(s.environments, origin));
           if (s.mock_servers?.length) setMocks(s.mock_servers);
           if (s.monitors?.length) setMonitors(s.monitors);
           if (Array.isArray(s.monitor_runs)) setMonitorRuns(s.monitor_runs);
@@ -509,20 +524,23 @@ export default function App() {
 
     setTabs((prev) => prev.map((t) => (t.tabId === tabId ? { ...t, isSending: true } : t)));
 
-    const req = tab.request;
-    const col = collections.find((c) => c.id === tab.collectionId);
-    const workingVars = { ...mergedVars };
-
-    // 1. Pre-request script execution
-    const preResult = runScript(req.preRequestScript, { request: req, vars: workingVars });
-    for (const [k, v] of Object.entries(preResult.envMutations)) {
-      if (v === null) delete workingVars[k];
-      else workingVars[k] = String(v);
-    }
-
-    const payload = prepareRequestPayload(req, workingVars, col?.auth);
-
     try {
+      const req = tab.request;
+      const col = collections.find((c) => c.id === tab.collectionId);
+      const workingVars = { ...mergedVars };
+
+      // 1. Pre-request script execution
+      const preResult = runScript(req.preRequestScript, { request: req, vars: workingVars });
+      for (const [k, v] of Object.entries(preResult.envMutations)) {
+        if (v === null) delete workingVars[k];
+        else workingVars[k] = String(v);
+      }
+
+      const payload = prepareRequestPayload(req, workingVars, col?.auth);
+      if (!payload.url || !payload.url.trim()) {
+        throw new Error('Request URL is empty. Enter a URL (e.g. https://api.github.com/zen or /api/demo/items).');
+      }
+
       const data = await executeViaProxyOrBrowser({
         method: payload.method,
         url: payload.url,
@@ -852,7 +870,7 @@ export default function App() {
             />
             <span className="text-sm font-bold tracking-tight text-white">ReqLab</span>
             <span className="hidden sm:inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-300">
-              <GitBranch className="w-2.5 h-2.5" /> v1.3.0 OSS
+              <GitBranch className="w-2.5 h-2.5" /> v1.3.2 OSS
             </span>
           </div>
 

@@ -1,6 +1,6 @@
 {
   "name": "reqlab",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "description": "Local-first, open-source Desktop, Web, Docker & CLI Postman alternative with live mock servers, contract monitors, semantic versioning, and JUnit CI/CD testing.",
   "license": "MIT",
   "type": "module",

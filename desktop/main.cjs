@@ -26,13 +26,23 @@ async function startEmbeddedServer() {
   const expressApp = createApp();
 
   return new Promise((resolve, reject) => {
-    const srv = expressApp.listen(0, '127.0.0.1', () => {
-      const addr = srv.address();
-      embeddedServer = srv;
-      serverPort = addr.port;
-      resolve(serverPort);
-    });
-    srv.on('error', reject);
+    const bindOn = (portToTry) => {
+      const srv = expressApp.listen(portToTry, '127.0.0.1', () => {
+        const addr = srv.address();
+        embeddedServer = srv;
+        serverPort = addr.port;
+        process.env.PORT = String(serverPort);
+        resolve(serverPort);
+      });
+      srv.on('error', (err) => {
+        if (portToTry !== 0 && err?.code === 'EADDRINUSE') {
+          bindOn(0);
+        } else {
+          reject(err);
+        }
+      });
+    };
+    bindOn(17380);
   });
 }
 
@@ -138,7 +148,7 @@ function createMainWindow(port) {
     return { action: 'deny' };
   });
 
-  win.loadURL(`http://localhost:${port}`);
+  win.loadURL(`http://127.0.0.1:${port}`);
   win.on('closed', () => {
     mainWindow = null;
   });

@@ -412,7 +412,8 @@ export const RequestBuilder: React.FC<RequestBuilderProps> = ({
               value={req.url}
               onChange={(e) => update({ url: e.target.value })}
               onKeyDown={(e) => {
-                if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && (req.protocol === 'http' || req.protocol === 'graphql')) {
+                if (e.key === 'Enter' && (req.protocol === 'http' || req.protocol === 'graphql')) {
+                  e.preventDefault();
                   onSend(activeTab.tabId);
                 }
               }}

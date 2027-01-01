@@ -421,6 +421,14 @@ export function buildAuthConfig(auth, inheritedAuth, vars = {}) {
 export function prepareRequestPayload(req, vars = {}, inheritedAuth = null) {
   let rawUrl = interpolate(req.url || '', vars).trim();
 
+  if (rawUrl && !rawUrl.startsWith('/') && !/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(rawUrl)) {
+    const isLocalHostPort = /^(localhost|127\.0\.0\.1|\[::1\]|192\.168\.|10\.)(:\d+)?(\/|\?|$)/i.test(rawUrl);
+    const hasExplicitNonHttpScheme = /^[a-zA-Z][a-zA-Z0-9+.-]*:/i.test(rawUrl) && !/^[a-zA-Z0-9.-]+:\d+(\/|\?|$)/.test(rawUrl);
+    if (!hasExplicitNonHttpScheme) {
+      rawUrl = `${isLocalHostPort ? 'http' : 'https'}://${rawUrl}`;
+    }
+  }
+
   // Replace :pathParam placeholders if pathParams are provided
   if (Array.isArray(req.pathParams)) {
     for (const p of req.pathParams) {

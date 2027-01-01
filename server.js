@@ -44,9 +44,20 @@ export function createApp(options = {}) {
 
   // SSRF Guard: block cloud metadata & private link-local endpoints while allowing public URLs & self-hosted /api/demo or /mock
   function validateTargetUrl(rawUrl, selfOrigin) {
-    let resolved = rawUrl;
+    let resolved = String(rawUrl || '').trim();
+    if (!resolved) {
+      throw new Error('Target URL is required');
+    }
     if (resolved.startsWith('/')) {
       resolved = `${selfOrigin}${resolved}`;
+    } else if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(resolved)) {
+      // Allow Postman-style bare URLs like "api.github.com/users/octocat" or "localhost:3000/api",
+      // while still rejecting explicit non-HTTP schemes such as "javascript:", "data:", "file:".
+      const isLocalHostPort = /^(localhost|127\.0\.0\.1|\[::1\]|192\.168\.|10\.)(:\d+)?(\/|\?|$)/i.test(resolved);
+      const hasExplicitNonHttpScheme = /^[a-zA-Z][a-zA-Z0-9+.-]*:/i.test(resolved) && !/^[a-zA-Z0-9.-]+:\d+(\/|\?|$)/.test(resolved);
+      if (!hasExplicitNonHttpScheme) {
+        resolved = `${isLocalHostPort ? 'http' : 'https'}://${resolved}`;
+      }
     }
     let parsed;
     try {
@@ -207,7 +218,7 @@ export function createApp(options = {}) {
       return res.status(400).json({ error: 'Target URL is required' });
     }
 
-    const port = process.env.PORT || 8080;
+    const port = req.socket?.localPort || process.env.PORT || 8080;
     const selfOrigin = `http://127.0.0.1:${port}`;
     let targetUrl;
     try {
@@ -260,14 +271,37 @@ export function createApp(options = {}) {
     const timer = setTimeout(() => controller.abort(), Math.min(Math.max(Number(timeoutMs) || 30000, 500), 60000));
     const startedAt = performance.now();
 
-    try {
-      const upstream = await fetch(targetUrl, {
+    const doUpstreamFetch = async (urlToFetch) =>
+      fetch(urlToFetch, {
         method: upperMethod,
         headers: cleanHeaders,
         body: fetchBody,
         redirect: followRedirects ? 'follow' : 'manual',
         signal: controller.signal,
       });
+
+    try {
+      // On macOS, "localhost" resolves to IPv6 ::1 first while many local servers (including ReqLab) bind 127.0.0.1.
+      // Normalize self-origin localhost -> 127.0.0.1 and retry any refused localhost request over 127.0.0.1.
+      let effectiveUrl = targetUrl;
+      const parsedTarget = new URL(targetUrl);
+      if (parsedTarget.hostname.toLowerCase() === 'localhost' && Number(parsedTarget.port || (parsedTarget.protocol === 'https:' ? 443 : 80)) === Number(port)) {
+        parsedTarget.hostname = '127.0.0.1';
+        effectiveUrl = parsedTarget.toString();
+      }
+
+      let upstream;
+      try {
+        upstream = await doUpstreamFetch(effectiveUrl);
+      } catch (firstErr) {
+        if (parsedTarget.hostname.toLowerCase() === 'localhost' && firstErr?.name !== 'AbortError') {
+          const retryUrl = new URL(effectiveUrl);
+          retryUrl.hostname = '127.0.0.1';
+          upstream = await doUpstreamFetch(retryUrl.toString());
+        } else {
+          throw firstErr;
+        }
+      }
 
       const ttfbMs = Math.round(performance.now() - startedAt);
       const buffer = Buffer.from(await upstream.arrayBuffer());
@@ -305,9 +339,13 @@ export function createApp(options = {}) {
     } catch (err) {
       clearTimeout(timer);
       const totalMs = Math.round(performance.now() - startedAt);
-      const message = err?.name === 'AbortError'
+      const causeMsg = err?.cause?.code
+        ? `${err.cause.code}${err.cause.message ? `: ${err.cause.message}` : ''}`
+        : (err?.cause?.message || '');
+      const baseMsg = err?.name === 'AbortError'
         ? `Request timed out after ${timeoutMs}ms`
         : (err instanceof Error ? err.message : String(err));
+      const message = causeMsg && !baseMsg.includes(causeMsg) ? `${baseMsg} (${causeMsg})` : baseMsg;
       return res.status(502).json({
         error: message,
         durationMs: totalMs,
@@ -318,7 +356,7 @@ export function createApp(options = {}) {
   // 3. Server-Sent Events (SSE) Stream Proxy
   app.get('/api/sse-proxy', async (req, res) => {
     const rawUrl = String(req.query.url || '');
-    const port = process.env.PORT || 8080;
+    const port = req.socket?.localPort || process.env.PORT || 8080;
     let targetUrl;
     try {
       targetUrl = validateTargetUrl(rawUrl, `http://127.0.0.1:${port}`);

@@ -89,6 +89,23 @@ test('E2E: Server HTTP proxy executes REST, Bearer Auth, and GraphQL flows end-t
   assert.equal(gqlData.status, 200);
   const gqlBody = JSON.parse(gqlData.body);
   assert.equal(gqlBody.data.echoVariables.limit, 3);
+
+  // 4. Relative path, localhost dual-stack, and bare host:port (no http://) on ephemeral port
+  const port = new URL(baseUrl).port;
+  for (const urlVariant of [
+    '/api/demo/items',
+    `http://localhost:${port}/api/demo/items`,
+    `localhost:${port}/api/demo/items`,
+  ]) {
+    const r = await fetch(`${baseUrl}/api/proxy`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ method: 'GET', url: urlVariant }),
+    });
+    assert.equal(r.status, 200, `Expected 200 for ${urlVariant}`);
+    const body = await r.json();
+    assert.equal(body.status, 200, `Expected upstream 200 for ${urlVariant}`);
+  }
 });
 
 test('E2E: SSE proxy streams real-time server-sent events', async () => {
