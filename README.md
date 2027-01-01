@@ -1,21 +1,21 @@
 <p align="center">
-  <img src="docs/assets/veridian-logo.jpg" alt="Veridian Logo" width="128" style="border-radius: 24px;" />
+  <img src="docs/assets/social-preview.jpg" alt="Veridian — Open-Source API Studio (Desktop, Web & CLI)" width="100%" style="border-radius: 12px;" />
 </p>
 
 <h1 align="center">Veridian (<code>veridian</code>)</h1>
 
 <p align="center">
+  <strong>Open-Source Desktop, Web & CLI API Studio — All Pro Features Unlocked, Zero Paywalls.</strong>
+</p>
+
+<p align="center">
   <a href="https://github.com/kucukmustafaa/veridian/actions/workflows/ci.yml"><img src="https://github.com/kucukmustafaa/veridian/actions/workflows/ci.yml/badge.svg" alt="CI Pipeline" /></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.0.0-1ce783?labelColor=0b1113" alt="Release" /></a>
+  <a href="https://github.com/kucukmustafaa/veridian/actions/workflows/desktop-release.yml"><img src="https://github.com/kucukmustafaa/veridian/actions/workflows/desktop-release.yml/badge.svg" alt="Desktop Builds" /></a>
+  <a href="https://github.com/kucukmustafaa/veridian/releases"><img src="https://img.shields.io/badge/release-v1.1.0-1ce783?labelColor=0b1113" alt="Release v1.1.0" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-00d4ff?labelColor=0b1113" alt="License: MIT" /></a>
 </p>
 
-**Veridian** is a 100% open-source, self-hostable API studio, mock server, contract monitor, semantic versioning platform, and headless CI/CD test runner — designed with an observability-grade obsidian & emerald interface and **every Pro feature included for free**.
-
-## Built-In Interactive Demo Endpoints
-
-When running Veridian locally (`npm start`) or on your own server, built-in demo endpoints are immediately available for testing:
-`/api/health`, `/api/demo/items`, `/api/demo/auth-check`, `/api/demo/graphql`, `/api/demo/sse`.
+**Veridian** is a 100% open-source, self-hostable **Desktop (macOS, Windows, Linux)**, **Web**, and **CLI** API studio, live mock server, contract monitor, semantic versioning platform, and CI/CD test runner — designed with an observability-grade obsidian & emerald interface and **every Pro feature included for free**.
 
 ## Screenshots
 
@@ -31,19 +31,43 @@ When running Veridian locally (`npm start`) or on your own server, built-in demo
 
 | Module | Capabilities |
 | --- | --- |
+| **Desktop App (macOS, Windows, Linux)** | Native Electron studio (`desktop/`) with embedded local engine, zero CORS limits, offline-ready local proxying, and hardened `contextIsolation` + `sandbox` security |
 | **Multi-Protocol Client** | HTTP/REST (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, `OPTIONS`), **GraphQL** (Query + Variables), **WebSocket** live frame inspector, **SSE (Server-Sent Events)** real-time stream viewer |
 | **CORS-Free Proxy & Timing** | Server-side execution proxy (`/api/proxy`) with SSRF protection, TTFB + Transfer timing breakdown, cookie/header capture, and binary preview |
-| **Scripting & Assertions** | Postman-compatible `pm.*` Pre-request & Post-response sandbox (`pm.test`, `pm.expect` Chai assertions, `pm.response.to.have.*`, `pm.environment/globals`, dynamic `{{$guid}}`, `{{$isoTimestamp}}`, `{{$randomEmail}}`) |
+| **Scripting & Assertions** | `pm.*` Pre-request & Post-response sandbox (`pm.test`, `pm.expect` Chai assertions, `pm.response.to.have.*`, `pm.environment/globals`, dynamic `{{$guid}}`, `{{$isoTimestamp}}`, `{{$randomEmail}}`) |
 | **Collection Runner** | Sequential multi-iteration runner, request delay, CSV/JSON data-driven testing, `--bail` fail-fast, and exportable JSON reports |
-| **Live Hosted Mock Servers** | Unique slug-keyed `/mock/:slug/*` endpoints supporting `:param` & `*` wildcards, custom status codes, simulated latency, headers, public/private toggle, and hit counters |
+| **Live Hosted Mock Servers** | Unique slug-keyed `/mock/:slug/*` endpoints supporting `:param` & `*` wildcards, custom status codes, simulated latency, headers, sandboxed CSP, and hit counters |
 | **API Contract Monitors** | Authenticated server-side monitor runner (`/api/monitors/run`) recording pass-rate, latency, and persistent run logs |
 | **Semantic Versioning & Diffs** | Immutable `vMajor.Minor.Patch` collection snapshots, branch labels, release changelogs, visual endpoint diffs (`+added`, `~modified`, `-removed`), and 1-click rollback |
 | **CI/CD Pipelines & `veridian` CLI** | Headless CLI (`bin/veridian.js`) with `cli`, `json`, and `junit` XML reporters + visual generator for GitHub Actions, GitLab CI, and Jenkinsfile |
-| **Import / Export & Docs** | Import **Postman Collection v2.1**, **OpenAPI 3.0 / Swagger 2.0 (JSON & YAML)**, and **cURL**; export Markdown Docs, OpenAPI 3.0, and 8-language code snippets |
+| **Import / Export & Docs** | Import **Collection v2.1**, **OpenAPI 3.0 / Swagger 2.0 (JSON & YAML)**, and **cURL**; export Markdown Docs, OpenAPI 3.0, and 8-language code snippets |
 
 ---
 
-## Quick Start
+## Desktop App (macOS, Windows & Linux)
+
+Download pre-built installers directly from [GitHub Releases](https://github.com/kucukmustafaa/veridian/releases) (`.dmg` for macOS, `.exe` for Windows, `.AppImage` / `.deb` for Linux), or launch locally from source:
+
+```bash
+git clone https://github.com/kucukmustafaa/veridian.git
+cd veridian
+cp firebase-applet-config.example.json firebase-applet-config.json
+npm install
+npm run desktop:install
+npm run desktop:dev
+```
+
+Build native installers on your machine:
+
+```bash
+npm run desktop:build:mac    # macOS (.dmg / .zip — arm64 & x64)
+npm run desktop:build:win    # Windows (.exe NSIS installer & portable)
+npm run desktop:build:linux  # Linux (.AppImage & .deb)
+```
+
+---
+
+## Web & Self-Hosted Server Quick Start
 
 ```bash
 git clone https://github.com/kucukmustafaa/veridian.git
@@ -54,6 +78,8 @@ npm run build
 npm start
 # Open http://localhost:8080
 ```
+
+Built-in interactive demo endpoints are immediately available at `/api/health`, `/api/demo/items`, `/api/demo/auth-check`, `/api/demo/graphql`, and `/api/demo/sse`.
 
 ## Headless CLI (`veridian`)
 
@@ -68,24 +94,25 @@ npx veridian validate examples/sample-collection.json
 npx veridian convert --from openapi --to postman -i openapi.yaml -o collection.json
 ```
 
-## Automated Test Suite (Unit + E2E + Chaos)
+## Automated Test Suite (Unit + E2E + Chaos + Desktop)
 
 ```bash
-npm run test:unit    # Interpolation, pm.* sandbox, importers, codegen, semver/diff
-npm run test:e2e     # Live server proxy, Auth, GraphQL, SSE, and headless CLI JUnit tests
-npm run test:chaos   # SSRF blocking, hung-socket timeouts, TCP resets, 40x concurrency burst, fuzzing
-npm test             # Run all 3 test tiers together
+npm run test:unit     # Interpolation, pm.* sandbox, importers, codegen, semver/diff
+npm run test:e2e      # Live server proxy, Auth, GraphQL, SSE, and headless CLI JUnit tests
+npm run test:chaos    # SSRF blocking, hung-socket timeouts, TCP resets, 40x concurrency burst, zero-egress, security headers
+npm run test:desktop  # Electron manifest, preload/main sandbox isolation, embedded server boot
+npm test              # Run all 4 test suites together
 ```
 
 ## Semantic Versioning & Releases
 
 ```bash
-npm run release:patch   # 1.0.0 -> 1.0.1
-npm run release:minor   # 1.0.0 -> 1.1.0
-npm run release:major   # 1.0.0 -> 2.0.0
+npm run release:patch   # 1.1.0 -> 1.1.1
+npm run release:minor   # 1.1.0 -> 1.2.0
+npm run release:major   # 1.1.0 -> 2.0.0
 ```
 
-Pushing a `v*.*.*` tag automatically runs [`.github/workflows/release.yml`](.github/workflows/release.yml) (typecheck, Unit, E2E, Chaos tests, build) and publishes a GitHub Release.
+Pushing a `v*.*.*` tag automatically runs [`.github/workflows/release.yml`](.github/workflows/release.yml) and [`.github/workflows/desktop-release.yml`](.github/workflows/desktop-release.yml) to verify all tests, publish the GitHub Release, and attach macOS, Windows, and Linux desktop installers.
 
 ---
 

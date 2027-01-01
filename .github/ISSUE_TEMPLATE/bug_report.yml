@@ -1,0 +1,39 @@
+name: Bug Report
+description: Report a bug in Veridian (Web, Desktop, or CLI)
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Desktop (macOS)
+        - Desktop (Windows)
+        - Desktop (Linux)
+        - Web / Self-Hosted Server
+        - Headless CLI (veridian)
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Clear description of the bug and expected behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Open Veridian...
+        2. Send request to...
+        3. Observe error...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Veridian Version
+      placeholder: v1.1.0

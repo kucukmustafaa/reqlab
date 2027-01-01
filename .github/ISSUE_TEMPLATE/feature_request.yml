@@ -1,0 +1,19 @@
+name: Feature Request
+description: Propose a new feature or protocol integration for Veridian
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / Use Case
+      description: What workflow or API testing problem does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Describe how you envision this feature working in Veridian.
+    validations:
+      required: true

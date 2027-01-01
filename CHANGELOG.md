@@ -3,6 +3,18 @@
 All notable changes to **Veridian** (`veridian`) will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2027-01-01
+
+### Added
+- **Veridian Desktop (Electron)** for **macOS (`.dmg`/`.zip`)**, **Windows (`.exe`/portable)**, and **Linux (`.AppImage`/`.deb`)** with an embedded local engine (`ALLOW_EXTERNAL_PROXY=true`) and hardened sandboxed window (`contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`).
+- Automated 3-OS **Desktop Release Pipeline** (`.github/workflows/desktop-release.yml`) building and attaching native installers to GitHub Releases.
+- Desktop verification test suite (`tests/desktop.test.mjs`) integrated into CI.
+- Open-source community & security standards (`SECURITY.md`, `CODE_OF_CONDUCT.md`, GitHub Issue & PR templates, and 1280×640 Social Preview banner).
+
+### Security
+- Removed server-side arbitrary JS evaluation in `/api/monitors/run` in favor of deterministic HTTP/latency/JSON contract assertions.
+- Sandboxed `/mock/:slug/*` responses (`Content-Security-Policy: sandbox; default-src 'none'`, `X-Content-Type-Options: nosniff`, stripped `Set-Cookie`) and enforced global HTTP security headers.
+
 ## [1.0.0] - 2026-12-31
 
 ### Added

@@ -1,0 +1,69 @@
+{
+  "name": "veridian-desktop",
+  "version": "1.1.0",
+  "description": "Veridian Desktop — Cross-platform Electron API Studio (macOS, Windows, Linux) with built-in CORS-free local engine",
+  "license": "MIT",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "pack": "electron-builder --dir",
+    "build:linux": "electron-builder --linux",
+    "build:mac": "electron-builder --mac",
+    "build:win": "electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "^35.1.5",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "dev.veridian.studio",
+    "productName": "Veridian",
+    "copyright": "Copyright © 2026-2027 Veridian Contributors",
+    "directories": {
+      "output": "../release-desktop",
+      "buildResources": "build-resources"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "icon.png",
+      "../server.js",
+      "../package.json",
+      "../firebase-applet-config.example.json",
+      "../shared/**/*",
+      "../dist/**/*",
+      "../node_modules/**/*"
+    ],
+    "extraMetadata": {
+      "main": "main.cjs"
+    },
+    "mac": {
+      "category": "public.app-category.developer-tools",
+      "icon": "icon.png",
+      "target": [
+        { "target": "dmg", "arch": ["arm64", "x64"] },
+        { "target": "zip", "arch": ["arm64", "x64"] }
+      ]
+    },
+    "win": {
+      "icon": "icon.png",
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true
+    },
+    "linux": {
+      "category": "Development",
+      "icon": "icon.png",
+      "target": [
+        { "target": "AppImage", "arch": ["x64"] },
+        { "target": "deb", "arch": ["x64"] }
+      ]
+    }
+  }
+}

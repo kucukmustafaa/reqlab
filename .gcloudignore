@@ -1,4 +1,6 @@
 .git/
+desktop/
+release-desktop/
 .env*
 .next/cache/
 node_modules/.cache/
