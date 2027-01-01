@@ -19,7 +19,6 @@ import { getFirestore as getAdminFirestore, FieldValue } from 'firebase-admin/fi
 import {
   mergeVariables,
   prepareRequestPayload,
-  runScript,
   flattenCollectionItems,
 } from './shared/engine.mjs';
 
@@ -54,6 +53,17 @@ if (firebaseConfig.projectId) {
 
 export function createApp() {
   const app = express();
+  app.disable('x-powered-by');
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader('Permissions-Policy', 'geolocation=(), microphone=(), camera=()');
+    if (process.env.K_SERVICE) {
+      res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    }
+    next();
+  });
   app.use(express.json({ limit: '5mb' }));
   app.use(express.text({ limit: '5mb', type: ['text/*', 'application/xml'] }));
   app.use(express.urlencoded({ extended: true, limit: '5mb' }));
@@ -87,6 +97,26 @@ export function createApp() {
     return parsed.toString();
   }
 
+  function logSecurityEvent(securityType, req, details = {}) {
+    if (process.env.NODE_ENV === 'test') return;
+    const ip = String(req?.headers?.['x-forwarded-for'] || req?.ip || 'unknown').split(',')[0].trim();
+    const severity = securityType === 'DEMO_EGRESS_BLOCKED' ? 'NOTICE' : 'WARNING';
+    console.log(
+      JSON.stringify({
+        severity,
+        event: 'SECURITY_EVENT',
+        securityType,
+        service: 'veridian',
+        ip,
+        method: req?.method || '',
+        path: req?.path || '',
+        userAgent: String(req?.headers?.['user-agent'] || '').slice(0, 160),
+        ...details,
+        timestamp: new Date().toISOString(),
+      })
+    );
+  }
+
   // Verify Firebase ID Token middleware for authenticated backend routes
   async function requireAuth(req, res, next) {
     if (!adminAuth) {
@@ -95,6 +125,7 @@ export function createApp() {
     const header = req.headers.authorization || '';
     const match = header.match(/^Bearer\s+(.+)$/i);
     if (!match) {
+      logSecurityEvent('AUTH_TOKEN_MISSING', req, { reason: 'Missing Authorization Bearer header' });
       return res.status(401).json({ error: 'Missing Authorization Bearer token' });
     }
     try {
@@ -102,9 +133,15 @@ export function createApp() {
       req.uid = decoded.uid;
       req.userEmail = decoded.email || null;
       return next();
-    } catch (err) {
+    } catch {
+      logSecurityEvent('AUTH_TOKEN_REJECTED', req, { reason: 'Invalid or expired Firebase ID token' });
       return res.status(401).json({ error: 'Invalid or expired authentication token' });
     }
+  }
+
+  // Hosted Cloud Run demo runs with zero third-party egress unless ALLOW_EXTERNAL_PROXY=true is explicitly set by self-hosters
+  function isHostedDemoMode() {
+    return Boolean((process.env.K_SERVICE && process.env.ALLOW_EXTERNAL_PROXY !== 'true') || process.env.DEMO_PROXY_SELF_ONLY === 'true');
   }
 
   // 1. Health & version endpoint
@@ -113,12 +150,52 @@ export function createApp() {
       status: 'ok',
       name: 'Veridian',
       version: pkg.version,
+      demoMode: isHostedDemoMode(),
       timestamp: new Date().toISOString(),
     });
   });
 
-  // 2. Real Server-Side HTTP/GraphQL Proxy
+  // Simple per-IP rate limiter for /api/proxy (active on Cloud Run or when RATE_LIMIT_MAX is set)
+  const proxyBuckets = new Map();
+  function checkProxyRateLimit(req) {
+    const limit = Number(process.env.RATE_LIMIT_MAX || (process.env.K_SERVICE ? 60 : 0));
+    if (!limit || limit <= 0) return true;
+    const ip = String(req.headers['x-forwarded-for'] || req.ip || 'unknown').split(',')[0].trim();
+    const now = Date.now();
+    const windowMs = 60_000;
+    const entry = proxyBuckets.get(ip) || { count: 0, resetAt: now + windowMs };
+    if (now > entry.resetAt) {
+      entry.count = 0;
+      entry.resetAt = now + windowMs;
+    }
+    entry.count += 1;
+    proxyBuckets.set(ip, entry);
+    if (proxyBuckets.size > 5000) proxyBuckets.clear();
+    return entry.count <= limit;
+  }
+
+  function isSelfHostedDemoOrMock(targetUrl, req) {
+    try {
+      const parsed = new URL(targetUrl);
+      const reqHost = String(req?.headers?.['x-forwarded-host'] || req?.headers?.host || '').split(':')[0].toLowerCase();
+      const targetHost = parsed.hostname.toLowerCase();
+      const isSelfHost =
+        targetHost === '127.0.0.1' ||
+        targetHost === 'localhost' ||
+        (reqHost && targetHost === reqHost);
+      return isSelfHost && (parsed.pathname.startsWith('/api/demo/') || parsed.pathname === '/api/health' || parsed.pathname.startsWith('/mock/'));
+    } catch {
+      return false;
+    }
+  }
+
+  // 2. Real Server-Side HTTP/GraphQL Proxy (SSRF protection, rate-limiting & zero-egress demo mode)
   app.post('/api/proxy', async (req, res) => {
+    if (!checkProxyRateLimit(req)) {
+      logSecurityEvent('RATE_LIMIT_EXCEEDED', req, { reason: 'Exceeded 60 proxy requests/min' });
+      return res.status(429).json({ error: 'Rate limit exceeded (max 60 proxy requests/min). Please retry shortly.' });
+    }
+
     const {
       method = 'GET',
       url,
@@ -138,7 +215,19 @@ export function createApp() {
     try {
       targetUrl = validateTargetUrl(url, selfOrigin);
     } catch (err) {
-      return res.status(400).json({ error: err instanceof Error ? err.message : 'Invalid URL' });
+      const reason = err instanceof Error ? err.message : 'Invalid URL';
+      logSecurityEvent('SSRF_BLOCKED', req, { targetUrl: String(url).slice(0, 200), reason });
+      return res.status(400).json({ error: reason });
+    }
+
+    // Zero-egress hosted demo mode: never proxy external third-party URLs from the shared demo server.
+    // Client automatically falls back to direct browser fetch (user's own IP); self-hosted users get full proxy.
+    if (isHostedDemoMode() && !isSelfHostedDemoOrMock(targetUrl, req)) {
+      logSecurityEvent('DEMO_EGRESS_BLOCKED', req, { targetUrl: targetUrl.slice(0, 200) });
+      return res.status(403).json({
+        code: 'DEMO_DIRECT_ONLY',
+        error: 'External server proxying is disabled on the public hosted demo. Requests to external hosts execute directly from your browser, or self-host Veridian (`npm start`) for full CORS-free proxying.',
+      });
     }
 
     const cleanHeaders = {};
@@ -236,7 +325,17 @@ export function createApp() {
     try {
       targetUrl = validateTargetUrl(rawUrl, `http://127.0.0.1:${port}`);
     } catch (err) {
-      return res.status(400).json({ error: err instanceof Error ? err.message : 'Invalid SSE URL' });
+      const reason = err instanceof Error ? err.message : 'Invalid SSE URL';
+      logSecurityEvent('SSRF_BLOCKED', req, { targetUrl: rawUrl.slice(0, 200), reason });
+      return res.status(400).json({ error: reason });
+    }
+
+    if (isHostedDemoMode() && !isSelfHostedDemoOrMock(targetUrl, req)) {
+      logSecurityEvent('DEMO_EGRESS_BLOCKED', req, { targetUrl: targetUrl.slice(0, 200) });
+      return res.status(403).json({
+        code: 'DEMO_DIRECT_ONLY',
+        error: 'External SSE proxying is disabled on the public hosted demo.',
+      });
     }
 
     res.setHeader('Content-Type', 'text/event-stream');
@@ -299,14 +398,17 @@ export function createApp() {
         const authHdr = req.headers.authorization || '';
         const tokenMatch = authHdr.match(/^Bearer\s+(.+)$/i);
         if (!tokenMatch || !adminAuth) {
+          logSecurityEvent('AUTH_TOKEN_MISSING', req, { slug, reason: 'Private mock missing Bearer token' });
           return res.status(401).json({ error: 'This mock server is private. Supply a valid owner Bearer token.' });
         }
         try {
           const decoded = await adminAuth.verifyIdToken(tokenMatch[1]);
           if (decoded.uid !== mock.ownerId) {
+            logSecurityEvent('PRIVATE_MOCK_FORBIDDEN', req, { slug, callerUid: decoded.uid });
             return res.status(403).json({ error: 'Forbidden: you do not own this private mock server.' });
           }
         } catch {
+          logSecurityEvent('AUTH_TOKEN_REJECTED', req, { slug, reason: 'Invalid Bearer token on private mock' });
           return res.status(401).json({ error: 'Invalid Bearer token for private mock server.' });
         }
       }
@@ -342,10 +444,22 @@ export function createApp() {
       }
 
       res.setHeader('X-Veridian-Mock', slug);
+      res.setHeader('Content-Security-Policy', "sandbox; default-src 'none'");
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      const blockedMockHeaders = new Set([
+        'set-cookie',
+        'content-security-policy',
+        'content-security-policy-report-only',
+        'access-control-allow-credentials',
+        'x-frame-options',
+        'strict-transport-security',
+      ]);
       let hasCt = false;
       for (const h of matched.headers || []) {
         if (h.enabled !== false && h.key) {
-          if (h.key.toLowerCase() === 'content-type') hasCt = true;
+          const lk = String(h.key).toLowerCase();
+          if (blockedMockHeaders.has(lk)) continue;
+          if (lk === 'content-type') hasCt = true;
           res.setHeader(h.key, h.value ?? '');
         }
       }
@@ -411,31 +525,29 @@ export function createApp() {
       let totalLatency = 0;
 
       for (const item of flat) {
+        // Security: never execute untrusted user JS via new Function() inside the backend server process.
+        // Client-side browser workbench and local CLI run full pm.* scripts safely in the user's own environment;
+        // server-side monitors run deterministic built-in contract checks (2xx status, latency SLA, valid JSON).
         const vars = mergeVariables({ collection: colVars, environment: [...envMap.values()] });
-        const pre = runScript(item.preRequestScript, { request: item, vars });
-        for (const [k, v] of Object.entries(pre.envMutations)) {
-          if (v === null) envMap.delete(k);
-          else envMap.set(k, { key: k, value: v, enabled: true });
-        }
-        const updatedVars = mergeVariables({ collection: colVars, environment: [...envMap.values()] });
-        const payload = prepareRequestPayload(item, updatedVars, colAuth);
+        const payload = prepareRequestPayload(item, vars, colAuth);
 
         const started = performance.now();
         let status = 0;
-        let statusText = '';
         let respHeaders = {};
         let respBody = '';
         let reqErr = null;
 
         try {
           const target = validateTargetUrl(payload.url, selfOrigin);
+          if (isHostedDemoMode() && !isSelfHostedDemoOrMock(target, req)) {
+            throw new Error('External monitor targets are disabled on the public hosted demo. Self-host Veridian to monitor third-party URLs.');
+          }
           const upstream = await fetch(target, {
             method: payload.method,
             headers: payload.headers,
             body: ['GET', 'HEAD'].includes(payload.method) ? undefined : (typeof payload.body === 'string' ? payload.body : undefined),
           });
           status = upstream.status;
-          statusText = upstream.statusText;
           upstream.headers.forEach((v, k) => { respHeaders[k] = v; });
           respBody = await upstream.text();
         } catch (e) {
@@ -445,15 +557,35 @@ export function createApp() {
         const durationMs = Math.round(performance.now() - started);
         totalLatency += durationMs;
 
-        const post = reqErr
-          ? { testResults: [], error: reqErr }
-          : runScript(item.testScript, {
-              request: payload,
-              response: { status, statusText, headers: respHeaders, body: respBody, durationMs, sizeBytes: Buffer.byteLength(respBody, 'utf8') },
-              vars: updatedVars,
+        const testResults = [];
+        if (!reqErr) {
+          const is2xx = status >= 200 && status < 300;
+          testResults.push({
+            name: 'HTTP status is 2xx',
+            passed: is2xx,
+            error: is2xx ? null : `Expected 2xx status, received ${status}`,
+            durationMs: 0,
+          });
+          const fastEnough = durationMs < 5000;
+          testResults.push({
+            name: 'Latency under 5000ms SLA',
+            passed: fastEnough,
+            error: fastEnough ? null : `Latency ${durationMs}ms exceeded 5000ms SLA`,
+            durationMs: 0,
+          });
+          if (String(respHeaders['content-type'] || '').includes('application/json')) {
+            let validJson = true;
+            try { JSON.parse(respBody); } catch { validJson = false; }
+            testResults.push({
+              name: 'Valid JSON response body',
+              passed: validJson,
+              error: validJson ? null : 'Response body is not valid JSON',
+              durationMs: 0,
             });
+          }
+        }
 
-        for (const t of post.testResults) {
+        for (const t of testResults) {
           if (t.passed) passedTests++;
           else failedTests++;
         }
@@ -464,8 +596,8 @@ export function createApp() {
           url: payload.url,
           status,
           durationMs,
-          error: reqErr || post.error,
-          tests: post.testResults,
+          error: reqErr,
+          tests: testResults,
         });
       }
 

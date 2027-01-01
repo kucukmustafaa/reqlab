@@ -1,15 +1,21 @@
-# Veridian (`veridian-api`)
+<p align="center">
+  <img src="docs/assets/veridian-logo.jpg" alt="Veridian Logo" width="128" style="border-radius: 24px;" />
+</p>
 
-[![CI Pipeline](https://github.com/kucukmustafaa/veridian-api/actions/workflows/ci.yml/badge.svg)](https://github.com/kucukmustafaa/veridian-api/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/version-1.0.0-1ce783?labelColor=0b1113)](CHANGELOG.md)
-[![License: MIT](https://img.shields.io/badge/License-MIT-00d4ff?labelColor=0b1113)](LICENSE)
+<h1 align="center">Veridian (<code>veridian</code>)</h1>
+
+<p align="center">
+  <a href="https://github.com/kucukmustafaa/veridian/actions/workflows/ci.yml"><img src="https://github.com/kucukmustafaa/veridian/actions/workflows/ci.yml/badge.svg" alt="CI Pipeline" /></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.0.0-1ce783?labelColor=0b1113" alt="Release" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-00d4ff?labelColor=0b1113" alt="License: MIT" /></a>
+</p>
 
 **Veridian** is a 100% open-source, self-hostable API studio, mock server, contract monitor, semantic versioning platform, and headless CI/CD test runner — designed with an observability-grade obsidian & emerald interface and **every Pro feature included for free**.
 
-## Live Demo
+## Built-In Interactive Demo Endpoints
 
-- **Hosted Live App:** https://postforge-1085399820614.europe-west2.run.app
-- **Interactive Built-in Demo Endpoints:** `/api/health`, `/api/demo/items`, `/api/demo/auth-check`, `/api/demo/graphql`, `/api/demo/sse`
+When running Veridian locally (`npm start`) or on your own server, built-in demo endpoints are immediately available for testing:
+`/api/health`, `/api/demo/items`, `/api/demo/auth-check`, `/api/demo/graphql`, `/api/demo/sse`.
 
 ## Screenshots
 
@@ -40,8 +46,8 @@
 ## Quick Start
 
 ```bash
-git clone https://github.com/kucukmustafaa/veridian-api.git
-cd veridian-api
+git clone https://github.com/kucukmustafaa/veridian.git
+cd veridian
 cp firebase-applet-config.example.json firebase-applet-config.json
 npm install
 npm run build
@@ -83,8 +89,6 @@ Pushing a `v*.*.*` tag automatically runs [`.github/workflows/release.yml`](.git
 
 ---
 
-## License & Trademark Notice
+## License
 
 Released under the [MIT License](LICENSE).
-
-> *Postman is a registered trademark of Postman, Inc. New Relic is a registered trademark of New Relic, Inc. Veridian is an independent open-source project and is not affiliated with, endorsed by, or sponsored by Postman, Inc. or New Relic, Inc.*

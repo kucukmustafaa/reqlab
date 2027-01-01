@@ -46,6 +46,7 @@ import {
 } from '../../shared/engine.mjs';
 import { exportOpenApi, exportPostmanV21, parseDataFile } from '../../shared/importers.mjs';
 import { generateCodeSnippet, generateMarkdownDocs, generatePipelineConfig } from '../../shared/codegen.mjs';
+import { executeViaProxyOrBrowser } from '../lib/executeHttp';
 
 function downloadFile(filename: string, content: string, mime = 'application/json') {
   const blob = new Blob([content], { type: mime });
@@ -288,19 +289,14 @@ export const CollectionRunnerView: React.FC<{
         let tests: TestResultItem[] = [];
 
         try {
-          const proxyRes = await fetch('/api/proxy', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              method: payload.method,
-              url: payload.url,
-              headers: payload.headers,
-              body: payload.body,
-            }),
+          const data = await executeViaProxyOrBrowser({
+            method: payload.method,
+            url: payload.url,
+            headers: payload.headers,
+            body: payload.body,
           });
-          const data = await proxyRes.json();
-          if (!proxyRes.ok) {
-            error = data.error || `Proxy HTTP ${proxyRes.status}`;
+          if (data.error) {
+            error = data.error;
             durationMs = data.durationMs || 0;
           } else {
             status = data.status;

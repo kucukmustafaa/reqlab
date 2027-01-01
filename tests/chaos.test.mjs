@@ -194,3 +194,45 @@ test('Chaos: Hostile / malformed scripts & fuzz parser inputs never crash proces
   });
   assert.equal(({}).polluted, undefined);
 });
+
+test('Chaos: Hosted zero-egress demo mode blocks all external proxy & SSE targets (403) while keeping /api/demo open', async () => {
+  const prev = process.env.DEMO_PROXY_SELF_ONLY;
+  process.env.DEMO_PROXY_SELF_ONLY = 'true';
+  try {
+    // External third-party target on /api/proxy -> 403 DEMO_DIRECT_ONLY (zero server egress)
+    const extRes = await fetch(`${appBaseUrl}/api/proxy`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer fake_user_token' },
+      body: JSON.stringify({ method: 'GET', url: 'https://example.com' }),
+    });
+    assert.equal(extRes.status, 403);
+    const extData = await extRes.json();
+    assert.equal(extData.code, 'DEMO_DIRECT_ONLY');
+
+    // External SSE target -> 403 blocked
+    const sseExtRes = await fetch(
+      `${appBaseUrl}/api/sse-proxy?url=${encodeURIComponent('https://example.com/events')}`
+    );
+    assert.equal(sseExtRes.status, 403);
+
+    // Self-hosted /api/demo/items stays accessible for instant visitor exploration
+    const demoRes = await fetch(`${appBaseUrl}/api/proxy`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ method: 'GET', url: `${appBaseUrl}/api/demo/items` }),
+    });
+    assert.equal(demoRes.status, 200);
+  } finally {
+    if (prev === undefined) delete process.env.DEMO_PROXY_SELF_ONLY;
+    else process.env.DEMO_PROXY_SELF_ONLY = prev;
+  }
+});
+
+test('Chaos: Global HTTP security headers are enforced and X-Powered-By is stripped', async () => {
+  const res = await fetch(`${appBaseUrl}/api/health`);
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('x-powered-by'), null);
+  assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(res.headers.get('x-frame-options'), 'DENY');
+  assert.equal(res.headers.get('referrer-policy'), 'no-referrer');
+});

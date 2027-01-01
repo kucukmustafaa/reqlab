@@ -1,14 +1,14 @@
 {
-  "name": "veridian-api",
+  "name": "veridian",
   "version": "1.0.0",
   "description": "Open-source API client, mock server, contract monitor, semantic versioning, and CI/CD test runner platform with all Pro features included.",
   "license": "MIT",
   "type": "module",
   "private": false,
-  "homepage": "https://github.com/kucukmustafaa/veridian-api",
+  "homepage": "https://github.com/kucukmustafaa/veridian",
   "repository": {
     "type": "git",
-    "url": "https://github.com/kucukmustafaa/veridian-api.git"
+    "url": "https://github.com/kucukmustafaa/veridian.git"
   },
   "keywords": [
     "api-client",
@@ -44,7 +44,7 @@
   },
   "dependencies": {
     "express": "^4.21.2",
-    "firebase-admin": "^13.1.0",
+    "firebase-admin": "^14.7.0",
     "js-yaml": "^4.1.0"
   },
   "devDependencies": {

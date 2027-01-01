@@ -13,7 +13,6 @@ import {
 } from 'firebase/firestore';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
-  Radar,
   Upload,
   LogIn,
   LogOut,
@@ -77,6 +76,7 @@ import {
   runScript,
 } from '../shared/engine.mjs';
 import { exportPostmanV21 } from '../shared/importers.mjs';
+import { executeViaProxyOrBrowser } from './lib/executeHttp';
 
 function replaceNodeInTree(nodes: CollectionNode[], target: ApiRequestItem): { nodes: CollectionNode[]; found: boolean } {
   let found = false;
@@ -634,19 +634,14 @@ export default function App() {
     const payload = prepareRequestPayload(req, workingVars, col?.auth);
 
     try {
-      const proxyRes = await fetch('/api/proxy', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          method: payload.method,
-          url: payload.url,
-          headers: payload.headers,
-          body: payload.body,
-        }),
+      const data = await executeViaProxyOrBrowser({
+        method: payload.method,
+        url: payload.url,
+        headers: payload.headers,
+        body: payload.body,
       });
-      const data = await proxyRes.json();
 
-      if (!proxyRes.ok) {
+      if (data.error) {
         setTabs((prev) =>
           prev.map((t) =>
             t.tabId === tabId
@@ -654,14 +649,7 @@ export default function App() {
                   ...t,
                   isSending: false,
                   response: {
-                    status: 0,
-                    statusText: 'Proxy Error',
-                    headers: {},
-                    cookies: [],
-                    body: '',
-                    sizeBytes: 0,
-                    durationMs: data.durationMs || 0,
-                    error: data.error || `HTTP ${proxyRes.status}`,
+                    ...data,
                     consoleLogs: preResult.consoleLogs,
                   },
                 }
@@ -1019,9 +1007,11 @@ export default function App() {
       <header className="flex h-12 shrink-0 items-center justify-between border-b border-[#1c2e34] bg-[#070b0c] px-3 gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <div className="flex items-center gap-2 shrink-0">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-[#1ce783] to-[#00d4ff] text-[#04140c] text-[#04140c] shadow-[0_0_14px_rgba(28,231,131,0.35)]">
-              <Radar className="w-4 h-4" />
-            </div>
+            <img
+              src="/veridian-logo.jpg"
+              alt="Veridian Logo"
+              className="h-8 w-8 rounded-lg object-cover ring-1 ring-[#1ce783]/40 shadow-[0_0_14px_rgba(28,231,131,0.3)]"
+            />
             <span className="text-sm font-bold tracking-tight text-white">Veridian</span>
             <span className="hidden sm:inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-300">
               <GitBranch className="w-2.5 h-2.5" /> v1.0.0 OSS
