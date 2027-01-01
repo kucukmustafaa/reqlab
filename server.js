@@ -1,11 +1,12 @@
 /**
- * ReqLab Backend Server (Node.js + Express + Firebase Admin SDK)
+ * ReqLab Backend Server (Node.js + Express — 100% Local-First)
  *
  * Features:
+ *  - Zero-dependency local disk workspace store (~/.reqlab or REQLAB_DATA_DIR)
  *  - CORS-free server-side HTTP/GraphQL proxy (/api/proxy) with SSRF protection & timing breakdown
  *  - Real-time Server-Sent Events proxy (/api/sse-proxy)
- *  - Live Hosted Mock Server engine (/mock/:slug/*) backed by Firestore
- *  - Authenticated API Monitor runner (/api/monitors/run) writing server-owned monitor_runs to Firestore
+ *  - Live Mock Server engine (/mock/:slug/*) persisted locally with sandboxed CSP
+ *  - Local API Contract Monitor runner (/api/monitors/run)
  *  - Built-in interactive Demo API (/api/demo/*) for instant out-of-the-box testing
  *  - Static SPA hosting from ./dist
  */
@@ -13,45 +14,18 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
-import { initializeApp as initAdminApp, getApps as getAdminApps } from 'firebase-admin/app';
-import { getAuth as getAdminAuth } from 'firebase-admin/auth';
-import { getFirestore as getAdminFirestore, FieldValue } from 'firebase-admin/firestore';
 import {
   mergeVariables,
   prepareRequestPayload,
   flattenCollectionItems,
 } from './shared/engine.mjs';
+import { createLocalStore } from './shared/localStore.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8'));
 
-let firebaseConfig = {};
-try {
-  firebaseConfig = JSON.parse(fs.readFileSync(path.join(__dirname, 'firebase-applet-config.json'), 'utf8'));
-} catch {
-  firebaseConfig = {};
-}
-
-// Initialize Firebase Admin SDK cleanly for server-side ID token verification and Firestore access
-let adminApp = null;
-let adminAuth = null;
-let adminDb = null;
-
-if (firebaseConfig.projectId) {
-  try {
-    adminApp = getAdminApps().length > 0
-      ? getAdminApps()[0]
-      : initAdminApp({ projectId: firebaseConfig.projectId });
-    adminAuth = getAdminAuth(adminApp);
-    adminDb = firebaseConfig.firestoreDatabaseId
-      ? getAdminFirestore(adminApp, firebaseConfig.firestoreDatabaseId)
-      : getAdminFirestore(adminApp);
-  } catch (err) {
-    console.warn('[ReqLab] Admin SDK initialization deferred:', err instanceof Error ? err.message : err);
-  }
-}
-
-export function createApp() {
+export function createApp(options = {}) {
+  const store = createLocalStore(options);
   const app = express();
   app.disable('x-powered-by');
   app.use((_req, res, next) => {
@@ -117,26 +91,13 @@ export function createApp() {
     );
   }
 
-  // Verify Firebase ID Token middleware for authenticated backend routes
-  async function requireAuth(req, res, next) {
-    if (!adminAuth) {
-      return res.status(503).json({ error: 'Authentication service not configured on server' });
-    }
+  // Optional Bearer token guard when self-hoster sets REQLAB_API_KEY
+  function verifyOptionalApiKey(req) {
+    const configured = process.env.REQLAB_API_KEY;
+    if (!configured) return true;
     const header = req.headers.authorization || '';
     const match = header.match(/^Bearer\s+(.+)$/i);
-    if (!match) {
-      logSecurityEvent('AUTH_TOKEN_MISSING', req, { reason: 'Missing Authorization Bearer header' });
-      return res.status(401).json({ error: 'Missing Authorization Bearer token' });
-    }
-    try {
-      const decoded = await adminAuth.verifyIdToken(match[1]);
-      req.uid = decoded.uid;
-      req.userEmail = decoded.email || null;
-      return next();
-    } catch {
-      logSecurityEvent('AUTH_TOKEN_REJECTED', req, { reason: 'Invalid or expired Firebase ID token' });
-      return res.status(401).json({ error: 'Invalid or expired authentication token' });
-    }
+    return Boolean(match && match[1] === configured);
   }
 
   // Hosted Cloud Run demo runs with zero third-party egress unless ALLOW_EXTERNAL_PROXY=true is explicitly set by self-hosters
@@ -150,9 +111,46 @@ export function createApp() {
       status: 'ok',
       name: 'ReqLab',
       version: pkg.version,
+      storage: 'local-first',
       demoMode: isHostedDemoMode(),
       timestamp: new Date().toISOString(),
     });
+  });
+
+  // 1b. Local-First Workspace State Persistence (/api/state)
+  app.get('/api/state', (req, res) => {
+    if (!verifyOptionalApiKey(req)) {
+      return res.status(401).json({ error: 'Invalid or missing API key' });
+    }
+    const state = store.loadState();
+    return res.json({
+      persisted: Boolean(state),
+      readOnly: isHostedDemoMode(),
+      storageMode: store.inMemoryOnly ? 'memory' : 'disk',
+      storagePath: store.dataDir || 'memory',
+      state,
+    });
+  });
+
+  app.put('/api/state', (req, res) => {
+    if (isHostedDemoMode()) {
+      return res.status(403).json({
+        code: 'DEMO_READ_ONLY',
+        error: 'Hosted public demo stores edits in your browser localStorage. Self-host ReqLab (`npx reqlab start` or Docker) for local disk persistence.',
+      });
+    }
+    if (!verifyOptionalApiKey(req)) {
+      return res.status(401).json({ error: 'Invalid or missing API key' });
+    }
+    if (!req.body || typeof req.body !== 'object') {
+      return res.status(400).json({ error: 'Invalid workspace state payload' });
+    }
+    try {
+      const saved = store.saveState(req.body);
+      return res.json({ ok: true, updatedAt: saved.updatedAt });
+    } catch (err) {
+      return res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to save local state' });
+    }
   });
 
   // Simple per-IP rate limiter for /api/proxy (active on Cloud Run or when RATE_LIMIT_MAX is set)
@@ -368,56 +366,40 @@ export function createApp() {
     }
   });
 
-  // 4. Live Hosted Mock Server Engine (/mock/:slug and /mock/:slug/*)
+  // 4. Live Local/Self-Hosted Mock Server Engine (/mock/:slug and /mock/:slug/*)
   async function handleMockRequest(req, res) {
-    if (!adminDb) {
-      return res.status(503).json({ error: 'Mock server storage unavailable' });
-    }
     const slug = String(req.params.slug || '').toLowerCase();
     const restPath = '/' + (req.params[0] || '').replace(/^\/+/, '');
 
     try {
-      const docRef = adminDb.collection('mock_servers').doc(slug);
-      const doc = await docRef.get();
+      const mock = store.getMockBySlug(slug);
 
-      if (!doc.exists) {
+      if (!mock) {
         return res.status(404).json({
           error: `Mock server "${slug}" not found`,
           hint: 'Create and activate a mock server with this slug in ReqLab.',
         });
       }
 
-      const mock = doc.data();
-
-      if (!mock.isActive) {
+      if (mock.isActive === false) {
         return res.status(503).json({ error: `Mock server "${slug}" is paused` });
       }
 
-      // If private mock server, verify caller is the owner
-      if (!mock.isPublic) {
-        const authHdr = req.headers.authorization || '';
-        const tokenMatch = authHdr.match(/^Bearer\s+(.+)$/i);
-        if (!tokenMatch || !adminAuth) {
-          logSecurityEvent('AUTH_TOKEN_MISSING', req, { slug, reason: 'Private mock missing Bearer token' });
-          return res.status(401).json({ error: 'This mock server is private. Supply a valid owner Bearer token.' });
-        }
-        try {
-          const decoded = await adminAuth.verifyIdToken(tokenMatch[1]);
-          if (decoded.uid !== mock.ownerId) {
-            logSecurityEvent('PRIVATE_MOCK_FORBIDDEN', req, { slug, callerUid: decoded.uid });
-            return res.status(403).json({ error: 'Forbidden: you do not own this private mock server.' });
-          }
-        } catch {
-          logSecurityEvent('AUTH_TOKEN_REJECTED', req, { slug, reason: 'Invalid Bearer token on private mock' });
-          return res.status(401).json({ error: 'Invalid Bearer token for private mock server.' });
-        }
+      // If private mock server and REQLAB_API_KEY is configured, verify Bearer token
+      if (mock.isPublic === false && process.env.REQLAB_API_KEY && !verifyOptionalApiKey(req)) {
+        logSecurityEvent('PRIVATE_MOCK_FORBIDDEN', req, { slug, reason: 'Private mock requires valid REQLAB_API_KEY Bearer token' });
+        return res.status(401).json({ error: 'This mock server is private. Supply a valid Bearer token.' });
       }
 
       let routes = [];
-      try {
-        routes = JSON.parse(mock.routesJson || '[]');
-      } catch {
-        routes = [];
+      if (Array.isArray(mock.routes)) {
+        routes = mock.routes;
+      } else if (typeof mock.routesJson === 'string') {
+        try {
+          routes = JSON.parse(mock.routesJson || '[]');
+        } catch {
+          routes = [];
+        }
       }
 
       const reqMethod = req.method.toUpperCase();
@@ -435,8 +417,12 @@ export function createApp() {
         });
       }
 
-      // Increment hit count asynchronously (non-blocking)
-      doc.ref.update({ hitCount: FieldValue.increment(1) }).catch(() => {});
+      // Increment hit count locally (non-blocking)
+      try {
+        store.incrementMockHit(slug);
+      } catch {
+        // ignore hit counter write failure
+      }
 
       const delay = Math.min(Math.max(Number(matched.delayMs) || 0, 0), 10000);
       if (delay > 0) {
@@ -476,45 +462,44 @@ export function createApp() {
   app.all('/mock/:slug', handleMockRequest);
   app.all('/mock/:slug/*', handleMockRequest);
 
-  // 5. Authenticated API Monitor Execution Engine (writes server-owned `monitor_runs`)
-  app.post('/api/monitors/run', requireAuth, async (req, res) => {
-    if (!adminDb) {
-      return res.status(503).json({ error: 'Firestore database unavailable' });
+  // 5. Local-First API Monitor Execution Engine (persists `monitor_runs` locally)
+  app.post('/api/monitors/run', async (req, res) => {
+    if (isHostedDemoMode()) {
+      return res.status(403).json({
+        code: 'DEMO_READ_ONLY',
+        error: 'Server-side monitor execution is disabled on the public hosted demo. Run ReqLab locally (`npx reqlab start` or Docker) for full monitors.',
+      });
     }
-    const { monitorId } = req.body || {};
+    if (!verifyOptionalApiKey(req)) {
+      return res.status(401).json({ error: 'Invalid or missing API key' });
+    }
+
+    const { monitorId, collection: inlineCol, environment: inlineEnv } = req.body || {};
     if (!monitorId || typeof monitorId !== 'string') {
       return res.status(400).json({ error: 'monitorId is required' });
     }
 
     try {
-      const monitorRef = adminDb.collection('monitors').doc(monitorId);
-      const monitorSnap = await monitorRef.get();
-      if (!monitorSnap.exists) {
+      const monitor = store.getMonitor(monitorId);
+      if (!monitor) {
         return res.status(404).json({ error: 'Monitor not found' });
       }
-      const monitor = monitorSnap.data();
-      if (monitor.ownerId !== req.uid) {
-        return res.status(403).json({ error: 'Forbidden' });
-      }
 
-      const colSnap = await adminDb.collection('collections').doc(monitor.collectionId).get();
-      if (!colSnap.exists || colSnap.data().ownerId !== req.uid) {
+      const col = store.getCollection(monitor.collectionId) || inlineCol;
+      if (!col) {
         return res.status(404).json({ error: 'Linked collection not found' });
       }
-      const col = colSnap.data();
-      const items = JSON.parse(col.itemsJson || '[]');
-      const colVars = JSON.parse(col.variablesJson || '[]');
-      const colAuth = JSON.parse(col.authJson || '{"type":"none"}');
 
-      let envVars = [];
-      if (monitor.environmentId) {
-        const envSnap = await adminDb.collection('environments').doc(monitor.environmentId).get();
-        if (envSnap.exists && envSnap.data().ownerId === req.uid) {
-          envVars = JSON.parse(envSnap.data().variablesJson || '[]');
-        }
-      }
+      const items = Array.isArray(col.items) ? col.items : JSON.parse(col.itemsJson || '[]');
+      const colVars = Array.isArray(col.variables) ? col.variables : JSON.parse(col.variablesJson || '[]');
+      const colAuth = col.auth || JSON.parse(col.authJson || '{"type":"none"}');
 
-      const port = process.env.PORT || 8080;
+      const envDoc = store.getEnvironment(monitor.environmentId) || inlineEnv;
+      const envVars = envDoc
+        ? (Array.isArray(envDoc.variables) ? envDoc.variables : JSON.parse(envDoc.variablesJson || '[]'))
+        : [];
+
+      const port = req.socket?.localPort || process.env.PORT || 8080;
       const selfOrigin = `http://127.0.0.1:${port}`;
       const flat = flattenCollectionItems(items).slice(0, 30);
       const envMap = new Map(envVars.map((v) => [v.key, { ...v }]));
@@ -539,9 +524,6 @@ export function createApp() {
 
         try {
           const target = validateTargetUrl(payload.url, selfOrigin);
-          if (isHostedDemoMode() && !isSelfHostedDemoOrMock(target, req)) {
-            throw new Error('External monitor targets are disabled on the public hosted demo. Self-host ReqLab to monitor third-party URLs.');
-          }
           const upstream = await fetch(target, {
             method: payload.method,
             headers: payload.headers,
@@ -609,27 +591,28 @@ export function createApp() {
       const executedAt = Date.now();
 
       const runDoc = {
-        ownerId: req.uid,
+        id: `run_${Math.random().toString(36).slice(2, 10)}`,
+        ownerId: 'local',
         monitorId,
         status: runStatus,
         totalRequests: results.length,
         passedTests,
         failedTests,
         avgLatencyMs,
-        resultsJson: JSON.stringify(results).slice(0, 145000),
+        results,
         executedAt,
       };
 
-      const savedRun = await adminDb.collection('monitor_runs').add(runDoc);
-      await monitorRef.update({
+      const monitorPatch = {
         lastStatus: runStatus === 'passed' ? 'healthy' : (passRate > 0 ? 'degraded' : 'failing'),
         lastLatencyMs: avgLatencyMs,
         lastPassRate: passRate,
         lastRunAt: executedAt,
         updatedAt: executedAt,
-      });
+      };
 
-      return res.json({ id: savedRun.id, ...runDoc, results });
+      store.appendMonitorRun(runDoc, monitorPatch);
+      return res.json({ ...runDoc, monitorPatch });
     } catch (err) {
       return res.status(500).json({ error: err instanceof Error ? err.message : 'Monitor run failed' });
     }

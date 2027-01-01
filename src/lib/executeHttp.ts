@@ -1,4 +1,3 @@
-import { auth } from '../firebase';
 import type { ProxyResponse } from '../types';
 
 export interface PreparedHttpPayload {
@@ -15,10 +14,6 @@ export interface PreparedHttpPayload {
  */
 export async function executeViaProxyOrBrowser(payload: PreparedHttpPayload): Promise<ProxyResponse> {
   const proxyHeaders: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (auth.currentUser) {
-    const idToken = await auth.currentUser.getIdToken().catch(() => null);
-    if (idToken) proxyHeaders['Authorization'] = `Bearer ${idToken}`;
-  }
 
   const proxyRes = await fetch('/api/proxy', {
     method: 'POST',

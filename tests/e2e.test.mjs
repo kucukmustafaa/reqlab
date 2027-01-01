@@ -109,13 +109,134 @@ test('E2E: SSE proxy streams real-time server-sent events', async () => {
   assert.match(chunkText, /latencyMs/);
 });
 
-test('E2E: Protected monitor execution endpoint rejects unauthenticated callers', async () => {
-  const res = await fetch(`${baseUrl}/api/monitors/run`, {
+test('E2E: Local-first state persists mocks & monitors, serves sandboxed /mock/:slug/*, and runs contract monitors', async () => {
+  const statePayload = {
+    version: 1,
+    workspaces: [{ id: 'ws-e2e', ownerId: 'local', name: 'E2E Local', description: '', type: 'personal', isPublic: false, memberEmails: [], createdAt: 1, updatedAt: 1 }],
+    collections: [
+      {
+        id: 'col-e2e',
+        ownerId: 'local',
+        workspaceId: 'ws-e2e',
+        name: 'E2E Health Collection',
+        description: '',
+        version: '1.0.0',
+        isPublic: false,
+        items: [
+          {
+            id: 'req-e2e-1',
+            kind: 'request',
+            name: 'Health Check',
+            protocol: 'http',
+            method: 'GET',
+            url: `${baseUrl}/api/health`,
+            headers: [],
+            queryParams: [],
+            pathParams: [],
+            auth: { type: 'none' },
+            bodyMode: 'none',
+            bodyRaw: '',
+            graphqlQuery: '',
+            graphqlVariables: '{}',
+            formData: [],
+            urlEncoded: [],
+            preRequestScript: '',
+            testScript: '',
+          },
+        ],
+        variables: [],
+        auth: { type: 'none' },
+        scripts: { preRequestScript: '', testScript: '' },
+        createdAt: 1,
+        updatedAt: 1,
+      },
+    ],
+    collection_versions: [],
+    environments: [],
+    mock_servers: [
+      {
+        id: 'e2e-mock',
+        ownerId: 'local',
+        workspaceId: 'ws-e2e',
+        name: 'E2E Mock',
+        slug: 'e2e-mock',
+        description: '',
+        isActive: true,
+        isPublic: true,
+        hitCount: 0,
+        routes: [
+          {
+            id: 'r1',
+            method: 'GET',
+            path: '/hello',
+            status: 201,
+            delayMs: 0,
+            headers: [
+              { key: 'X-Custom', value: 'ReqLab', enabled: true },
+              { key: 'Set-Cookie', value: 'evil=1', enabled: true },
+            ],
+            body: JSON.stringify({ ok: true, source: 'local-mock' }),
+            enabled: true,
+          },
+        ],
+        createdAt: 1,
+        updatedAt: 1,
+      },
+    ],
+    monitors: [
+      {
+        id: 'mon-e2e',
+        ownerId: 'local',
+        workspaceId: 'ws-e2e',
+        collectionId: 'col-e2e',
+        environmentId: '',
+        name: 'Local Health Monitor',
+        cronExpression: '*/15 * * * *',
+        enabled: true,
+        lastStatus: 'pending',
+        lastLatencyMs: 0,
+        lastPassRate: 100,
+        lastRunAt: 0,
+        createdAt: 1,
+        updatedAt: 1,
+      },
+    ],
+    monitor_runs: [],
+    request_history: [],
+  };
+
+  const putRes = await fetch(`${baseUrl}/api/state`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(statePayload),
+  });
+  assert.equal(putRes.status, 200);
+
+  const getRes = await fetch(`${baseUrl}/api/state`);
+  assert.equal(getRes.status, 200);
+  const loaded = await getRes.json();
+  assert.equal(loaded.persisted, true);
+  assert.equal(loaded.state.mock_servers[0].slug, 'e2e-mock');
+
+  // Hit live persisted mock route and verify sandboxed CSP + stripped Set-Cookie
+  const mockRes = await fetch(`${baseUrl}/mock/e2e-mock/hello`);
+  assert.equal(mockRes.status, 201);
+  assert.equal(mockRes.headers.get('x-custom'), 'ReqLab');
+  assert.equal(mockRes.headers.get('set-cookie'), null);
+  assert.match(mockRes.headers.get('content-security-policy') || '', /sandbox/);
+  assert.deepEqual(await mockRes.json(), { ok: true, source: 'local-mock' });
+
+  // Run persisted contract monitor
+  const monRes = await fetch(`${baseUrl}/api/monitors/run`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ monitorId: 'fake-monitor' }),
+    body: JSON.stringify({ monitorId: 'mon-e2e' }),
   });
-  assert.ok([401, 503].includes(res.status), `Expected 401 or 503, got ${res.status}`);
+  assert.equal(monRes.status, 200);
+  const monRun = await monRes.json();
+  assert.equal(monRun.status, 'passed');
+  assert.ok(monRun.passedTests >= 2);
+  assert.equal(monRun.failedTests, 0);
 });
 
 test('E2E: Headless ReqLab CLI runs sample collection and emits JUnit & JSON reports', async () => {

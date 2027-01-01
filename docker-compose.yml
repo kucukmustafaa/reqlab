@@ -12,14 +12,19 @@ services:
       NODE_ENV: production
       PORT: "8080"
       HOST: "0.0.0.0"
+      REQLAB_DATA_DIR: "/app/data"
       # Optional: enable per-IP proxy rate limiting (requests/minute; 0 = unlimited for local/self-hosted use)
       RATE_LIMIT_MAX: "${RATE_LIMIT_MAX:-0}"
-    # Optional: mount your own Firebase project config for Google Sign-In & cloud sync
-    # volumes:
-    #   - ./firebase-applet-config.json:/app/firebase-applet-config.json:ro
+      # Optional: protect /api/state and private mocks with a static Bearer key
+      # REQLAB_API_KEY: "change-me-strong-token"
+    volumes:
+      - reqlab_data:/app/data
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
       interval: 30s
       timeout: 5s
       retries: 3
       start_period: 10s
+
+volumes:
+  reqlab_data:

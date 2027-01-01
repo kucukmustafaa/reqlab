@@ -16,12 +16,8 @@ jobs:
         with:
           node-version: '22'
       - run: npm install
-      - name: Prepare example config for CI build
-        run: '[ -f firebase-applet-config.json ] || cp firebase-applet-config.example.json firebase-applet-config.json'
       - name: TypeScript typecheck
         run: npm run typecheck
-      - name: Lint security rules
-        run: npm run lint:rules
       - name: Syntax check server & CLI
         run: |
           node --check server.js

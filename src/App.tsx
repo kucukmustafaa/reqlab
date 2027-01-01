@@ -1,38 +1,15 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import {
-  addDoc,
-  collection,
-  deleteDoc,
-  doc,
-  onSnapshot,
-  query,
-  setDoc,
-  updateDoc,
-  where,
-  type Unsubscribe,
-} from 'firebase/firestore';
-import { onAuthStateChanged, type User } from 'firebase/auth';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Upload,
-  LogIn,
-  LogOut,
+  Download,
   Plus,
-  ExternalLink,
   CheckCircle2,
   AlertCircle,
   GitBranch,
   Briefcase,
   Palette,
+  HardDrive,
 } from 'lucide-react';
-import {
-  auth,
-  db,
-  getStandaloneUrl,
-  handleFirestoreError,
-  OperationType,
-  signInWithGoogle,
-  signOutUser,
-} from './firebase';
 import type {
   ActiveSection,
   ApiCollectionDoc,
@@ -79,6 +56,24 @@ import {
 import { exportPostmanV21 } from '../shared/importers.mjs';
 import { executeViaProxyOrBrowser } from './lib/executeHttp';
 
+const LOCAL_STORAGE_KEY = 'reqlab-workspace-state-v1';
+
+interface PersistedStudioState {
+  version: number;
+  workspaces: WorkspaceDoc[];
+  collections: ApiCollectionDoc[];
+  collection_versions: CollectionVersionDoc[];
+  environments: EnvironmentDoc[];
+  mock_servers: MockServerDoc[];
+  monitors: MonitorDoc[];
+  monitor_runs: MonitorRunDoc[];
+  request_history: HistoryEntryDoc[];
+}
+
+function makeId(prefix: string): string {
+  return `${prefix}_${Math.random().toString(36).slice(2, 10)}`;
+}
+
 function replaceNodeInTree(nodes: CollectionNode[], target: ApiRequestItem): { nodes: CollectionNode[]; found: boolean } {
   let found = false;
   const next = nodes.map((n) => {
@@ -116,6 +111,16 @@ function deleteNodeInTree(nodes: CollectionNode[], nodeId: string): CollectionNo
     .map((n) => (n.kind === 'folder' ? { ...n, items: deleteNodeInTree(n.items, nodeId) } : n));
 }
 
+function readBrowserState(): Partial<PersistedStudioState> | null {
+  try {
+    const raw = window.localStorage.getItem(LOCAL_STORAGE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw) as Partial<PersistedStudioState>;
+  } catch {
+    return null;
+  }
+}
+
 export default function App() {
   const origin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:8080';
   const starterWorkspaces = useMemo(() => getStarterWorkspaces(), []);
@@ -125,9 +130,37 @@ export default function App() {
   const starterMocks = useMemo(() => getStarterMockServers(), []);
   const starterMonitors = useMemo(() => getStarterMonitors(), []);
 
-  const [user, setUser] = useState<User | null>(null);
-  const [authReady, setAuthReady] = useState(false);
-  const [needsStandaloneSignIn, setNeedsStandaloneSignIn] = useState(false);
+  const initialLocal = useMemo(() => readBrowserState(), []);
+
+  const [workspaces, setWorkspaces] = useState<WorkspaceDoc[]>(
+    initialLocal?.workspaces?.length ? initialLocal.workspaces : starterWorkspaces
+  );
+  const [collections, setCollections] = useState<ApiCollectionDoc[]>(
+    initialLocal?.collections?.length ? initialLocal.collections : starterCols
+  );
+  const [versions, setVersions] = useState<CollectionVersionDoc[]>(
+    initialLocal?.collection_versions?.length ? initialLocal.collection_versions : starterVersions
+  );
+  const [environments, setEnvironments] = useState<EnvironmentDoc[]>(
+    initialLocal?.environments?.length ? initialLocal.environments : starterEnvs
+  );
+  const [mocks, setMocks] = useState<MockServerDoc[]>(
+    initialLocal?.mock_servers?.length ? initialLocal.mock_servers : starterMocks
+  );
+  const [monitors, setMonitors] = useState<MonitorDoc[]>(
+    initialLocal?.monitors?.length ? initialLocal.monitors : starterMonitors
+  );
+  const [monitorRuns, setMonitorRuns] = useState<MonitorRunDoc[]>(
+    initialLocal?.monitor_runs || []
+  );
+  const [history, setHistory] = useState<HistoryEntryDoc[]>(
+    initialLocal?.request_history || []
+  );
+
+  const [storageLabel, setStorageLabel] = useState<'disk' | 'browser'>('disk');
+  const [storagePathHint, setStoragePathHint] = useState<string>('~/.reqlab');
+  const hydratedRef = useRef(false);
+  const readOnlyServerRef = useRef(false);
 
   const [activeSection, setActiveSection] = useState<ActiveSection>('collections');
   const [theme, setTheme] = useState<'emerald' | 'ember' | 'indigo'>(() => {
@@ -147,29 +180,21 @@ export default function App() {
     }
   }, [theme]);
 
-  // Synced cloud state (falls back to starter templates when signed out so visitors can test immediately)
-  const [cloudWorkspaces, setCloudWorkspaces] = useState<WorkspaceDoc[]>([]);
-  const [cloudCollections, setCloudCollections] = useState<ApiCollectionDoc[]>([]);
-  const [cloudVersions, setCloudVersions] = useState<CollectionVersionDoc[]>([]);
-  const [cloudEnvs, setCloudEnvs] = useState<EnvironmentDoc[]>([]);
-  const [cloudMocks, setCloudMocks] = useState<MockServerDoc[]>([]);
-  const [cloudMonitors, setCloudMonitors] = useState<MonitorDoc[]>([]);
-  const [cloudMonitorRuns, setCloudMonitorRuns] = useState<MonitorRunDoc[]>([]);
-  const [cloudHistory, setCloudHistory] = useState<HistoryEntryDoc[]>([]);
-
-  const [activeWorkspaceId, setActiveWorkspaceId] = useState<string>('starter-ws');
-  const [activeEnvId, setActiveEnvId] = useState<string>('starter-env-demo');
+  const [activeWorkspaceId, setActiveWorkspaceId] = useState<string>(workspaces[0]?.id || 'starter-ws');
+  const [activeEnvId, setActiveEnvId] = useState<string>(
+    environments.find((e) => e.scope === 'environment')?.id || 'starter-env-demo'
+  );
   const [runningMonitorId, setRunningMonitorId] = useState<string | null>(null);
 
-  // Initial open tab from starter collection
-  const firstStarterReq = (starterCols[0].items[0].kind === 'folder'
-    ? starterCols[0].items[0].items[0]
-    : starterCols[0].items[0]) as ApiRequestItem;
+  // Initial open tab from first collection
+  const firstStarterReq: ApiRequestItem =
+    (collections[0] ? (flattenCollectionItems(collections[0].items)[0] as ApiRequestItem | undefined) : undefined) ||
+    createBlankRequest('http');
 
   const [tabs, setTabs] = useState<OpenTab[]>([
     {
       tabId: 'tab_initial',
-      collectionId: starterCols[0].id,
+      collectionId: collections[0]?.id || null,
       request: firstStarterReq,
       response: null,
       isDirty: false,
@@ -183,191 +208,115 @@ export default function App() {
     setTimeout(() => setToast((cur) => (cur?.text === text ? null : cur)), 3500);
   };
 
-  // Auth listener & scoped Firestore real-time listeners (strictly gated on auth.currentUser!)
+  // Hydrate persisted state from local disk server (/api/state) on mount
   useEffect(() => {
-    let unsubs: Unsubscribe[] = [];
-    const clearSubs = () => {
-      for (const u of unsubs) u();
-      unsubs = [];
-    };
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch('/api/state');
+        if (!res.ok) throw new Error('State API unavailable');
+        const data = await res.json();
+        if (cancelled) return;
 
-    const unsubAuth = onAuthStateChanged(auth, (currentUser) => {
-      clearSubs();
-      setUser(currentUser);
-      setAuthReady(true);
+        readOnlyServerRef.current = Boolean(data.readOnly);
+        if (data.readOnly) {
+          setStorageLabel('browser');
+          setStoragePathHint('Browser localStorage (Hosted Demo)');
+        } else {
+          setStorageLabel('disk');
+          setStoragePathHint(data.storagePath || '~/.reqlab');
+        }
 
-      if (!currentUser) {
-        setCloudWorkspaces([]);
-        setCloudCollections([]);
-        setCloudVersions([]);
-        setCloudEnvs([]);
-        setCloudMocks([]);
-        setCloudMonitors([]);
-        setCloudMonitorRuns([]);
-        setCloudHistory([]);
-        return;
+        if (data.persisted && data.state) {
+          const s = data.state as Partial<PersistedStudioState>;
+          if (s.workspaces?.length) setWorkspaces(s.workspaces);
+          if (s.collections?.length) setCollections(s.collections);
+          if (s.collection_versions?.length) setVersions(s.collection_versions);
+          if (s.environments?.length) setEnvironments(s.environments);
+          if (s.mock_servers?.length) setMocks(s.mock_servers);
+          if (s.monitors?.length) setMonitors(s.monitors);
+          if (Array.isArray(s.monitor_runs)) setMonitorRuns(s.monitor_runs);
+          if (Array.isArray(s.request_history)) setHistory(s.request_history);
+        } else if (!data.readOnly) {
+          // Seed disk store once with starter collections & mocks so /mock/:slug/* works immediately
+          await fetch('/api/state', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              version: 1,
+              workspaces,
+              collections,
+              collection_versions: versions,
+              environments,
+              mock_servers: mocks,
+              monitors,
+              monitor_runs: monitorRuns,
+              request_history: history,
+            }),
+          }).catch(() => {});
+        }
+      } catch {
+        if (!cancelled) {
+          readOnlyServerRef.current = true;
+          setStorageLabel('browser');
+          setStoragePathHint('Browser localStorage');
+        }
+      } finally {
+        if (!cancelled) hydratedRef.current = true;
       }
-
-      setNeedsStandaloneSignIn(false);
-      const uid = currentUser.uid;
-
-      const subscribe = <T,>(
-        colName: string,
-        mapper: (id: string, data: Record<string, unknown>) => T,
-        setter: React.Dispatch<React.SetStateAction<T[]>>
-      ) => {
-        const q = query(collection(db, colName), where('ownerId', '==', uid));
-        const unsub = onSnapshot(
-          q,
-          (snap) => {
-            const list = snap.docs.map((d) => mapper(d.id, d.data() as Record<string, unknown>));
-            setter(list);
-          },
-          (err) => {
-            try {
-              handleFirestoreError(err, OperationType.LIST, colName);
-            } catch {
-              notify(`Sync warning on ${colName}`, 'err');
-            }
-          }
-        );
-        unsubs.push(unsub);
-      };
-
-      subscribe<WorkspaceDoc>('workspaces', (id, d) => ({
-        id,
-        ownerId: String(d.ownerId || ''),
-        name: String(d.name || 'Workspace'),
-        description: String(d.description || ''),
-        type: (d.type as WorkspaceDoc['type']) || 'personal',
-        isPublic: Boolean(d.isPublic),
-        memberEmails: Array.isArray(d.memberEmails) ? d.memberEmails.map(String) : [],
-        createdAt: Number(d.createdAt || 0),
-        updatedAt: Number(d.updatedAt || 0),
-      }), setCloudWorkspaces);
-
-      subscribe<ApiCollectionDoc>('collections', (id, d) => ({
-        id,
-        ownerId: String(d.ownerId || ''),
-        workspaceId: String(d.workspaceId || ''),
-        name: String(d.name || 'Collection'),
-        description: String(d.description || ''),
-        version: String(d.version || '1.0.0'),
-        isPublic: Boolean(d.isPublic),
-        items: safeJsonParse(String(d.itemsJson || '[]'), []),
-        variables: safeJsonParse(String(d.variablesJson || '[]'), []),
-        auth: safeJsonParse(String(d.authJson || '{"type":"none"}'), { type: 'none' }),
-        scripts: safeJsonParse(String(d.scriptsJson || '{}'), { preRequestScript: '', testScript: '' }),
-        createdAt: Number(d.createdAt || 0),
-        updatedAt: Number(d.updatedAt || 0),
-      }), setCloudCollections);
-
-      subscribe<CollectionVersionDoc>('collection_versions', (id, d) => ({
-        id,
-        ownerId: String(d.ownerId || ''),
-        collectionId: String(d.collectionId || ''),
-        versionTag: String(d.versionTag || 'v1.0.0'),
-        branch: String(d.branch || 'main'),
-        changelog: String(d.changelog || ''),
-        snapshot: safeJsonParse(String(d.snapshotJson || '[]'), []),
-        itemCount: Number(d.itemCount || 0),
-        createdAt: Number(d.createdAt || 0),
-      }), setCloudVersions);
-
-      subscribe<EnvironmentDoc>('environments', (id, d) => ({
-        id,
-        ownerId: String(d.ownerId || ''),
-        workspaceId: String(d.workspaceId || ''),
-        name: String(d.name || 'Environment'),
-        scope: (d.scope as EnvironmentDoc['scope']) || 'environment',
-        variables: safeJsonParse(String(d.variablesJson || '[]'), []),
-        createdAt: Number(d.createdAt || 0),
-        updatedAt: Number(d.updatedAt || 0),
-      }), setCloudEnvs);
-
-      subscribe<MockServerDoc>('mock_servers', (id, d) => ({
-        id,
-        ownerId: String(d.ownerId || ''),
-        workspaceId: String(d.workspaceId || ''),
-        name: String(d.name || 'Mock Server'),
-        slug: String(d.slug || 'mock'),
-        description: String(d.description || ''),
-        isActive: Boolean(d.isActive),
-        isPublic: Boolean(d.isPublic),
-        routes: safeJsonParse(String(d.routesJson || '[]'), []),
-        hitCount: Number(d.hitCount || 0),
-        createdAt: Number(d.createdAt || 0),
-        updatedAt: Number(d.updatedAt || 0),
-      }), setCloudMocks);
-
-      subscribe<MonitorDoc>('monitors', (id, d) => ({
-        id,
-        ownerId: String(d.ownerId || ''),
-        workspaceId: String(d.workspaceId || ''),
-        collectionId: String(d.collectionId || ''),
-        environmentId: String(d.environmentId || ''),
-        name: String(d.name || 'Monitor'),
-        cronExpression: String(d.cronExpression || '*/15 * * * *'),
-        enabled: Boolean(d.enabled),
-        lastStatus: (d.lastStatus as MonitorDoc['lastStatus']) || 'pending',
-        lastLatencyMs: Number(d.lastLatencyMs || 0),
-        lastPassRate: Number(d.lastPassRate ?? 100),
-        lastRunAt: Number(d.lastRunAt || 0),
-        createdAt: Number(d.createdAt || 0),
-        updatedAt: Number(d.updatedAt || 0),
-      }), setCloudMonitors);
-
-      subscribe<MonitorRunDoc>('monitor_runs', (id, d) => ({
-        id,
-        ownerId: String(d.ownerId || ''),
-        monitorId: String(d.monitorId || ''),
-        status: (d.status as 'passed' | 'failed') || 'passed',
-        totalRequests: Number(d.totalRequests || 0),
-        passedTests: Number(d.passedTests || 0),
-        failedTests: Number(d.failedTests || 0),
-        avgLatencyMs: Number(d.avgLatencyMs || 0),
-        results: safeJsonParse(String(d.resultsJson || '[]'), []),
-        executedAt: Number(d.executedAt || 0),
-      }), setCloudMonitorRuns);
-
-      subscribe<HistoryEntryDoc>('request_history', (id, d) => ({
-        id,
-        ownerId: String(d.ownerId || ''),
-        method: String(d.method || 'GET'),
-        url: String(d.url || ''),
-        status: Number(d.status || 0),
-        durationMs: Number(d.durationMs || 0),
-        sizeBytes: Number(d.sizeBytes || 0),
-        request: safeJsonParse(String(d.requestJson || '{}'), createBlankRequest('http')),
-        createdAt: Number(d.createdAt || 0),
-      }), setCloudHistory);
-    });
-
+    })();
     return () => {
-      clearSubs();
-      unsubAuth();
+      cancelled = true;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Effective displayed collections/environments/etc. (cloud when present, starter templates when visitor or fresh account)
-  const workspaces = cloudWorkspaces.length > 0 ? cloudWorkspaces : starterWorkspaces;
+  // Persist every studio state change automatically to localStorage + local disk (/api/state)
+  useEffect(() => {
+    const snapshot: PersistedStudioState = {
+      version: 1,
+      workspaces,
+      collections,
+      collection_versions: versions,
+      environments,
+      mock_servers: mocks,
+      monitors,
+      monitor_runs: monitorRuns,
+      request_history: history,
+    };
+
+    try {
+      window.localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(snapshot));
+    } catch {
+      // ignore quota errors
+    }
+
+    if (!hydratedRef.current || readOnlyServerRef.current) return;
+
+    const timer = window.setTimeout(() => {
+      fetch('/api/state', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(snapshot),
+      }).catch(() => {});
+    }, 250);
+
+    return () => window.clearTimeout(timer);
+  }, [workspaces, collections, versions, environments, mocks, monitors, monitorRuns, history]);
+
   const effectiveWorkspaceId = workspaces.some((w) => w.id === activeWorkspaceId)
     ? activeWorkspaceId
-    : workspaces[0].id;
+    : workspaces[0]?.id || 'starter-ws';
 
-  const collections = cloudCollections.length > 0 ? cloudCollections : starterCols;
-  const environments = cloudEnvs.length > 0 ? cloudEnvs : starterEnvs;
-  const versions = cloudVersions.length > 0 ? cloudVersions : starterVersions;
-  const mocks = cloudMocks.length > 0 ? cloudMocks : starterMocks;
-  const monitors = cloudMonitors.length > 0 ? cloudMonitors : starterMonitors;
   const sortedHistory = useMemo(
-    () => [...cloudHistory].sort((a, b) => b.createdAt - a.createdAt),
-    [cloudHistory]
+    () => [...history].sort((a, b) => b.createdAt - a.createdAt),
+    [history]
   );
 
   const globalEnv = environments.find((e) => e.scope === 'global');
-  const activeEnv = environments.find((e) => e.id === activeEnvId && e.scope === 'environment')
-    || environments.find((e) => e.scope === 'environment');
+  const activeEnv =
+    environments.find((e) => e.id === activeEnvId && e.scope === 'environment') ||
+    environments.find((e) => e.scope === 'environment');
 
   const activeTab = tabs.find((t) => t.tabId === activeTabId) || tabs[0];
   const activeTabCollection = collections.find((c) => c.id === activeTab?.collectionId);
@@ -382,111 +331,49 @@ export default function App() {
     [globalEnv, activeTabCollection, activeEnv]
   );
 
-  // Deferred Sign-In Helper: ensures authenticated Google user before writing to Firestore
-  const ensureSignedIn = async (): Promise<User | null> => {
-    if (auth.currentUser) return auth.currentUser;
-    const res = await signInWithGoogle();
-    if (res.needsStandaloneBrowser) {
-      setNeedsStandaloneSignIn(true);
-      notify('Popup blocked in embedded preview — open in a new tab to Sign in with Google.', 'err');
-      return null;
-    }
-    if (!res.user) {
-      notify(res.error || 'Sign-in cancelled', 'err');
-      return null;
-    }
-    notify(`Signed in as ${res.user.email}`);
-    return res.user;
-  };
-
-  const ensureUserWorkspaceId = async (u: User): Promise<string> => {
-    if (cloudWorkspaces.length > 0) return effectiveWorkspaceId;
-    const now = Date.now();
-    try {
-      const ref = await addDoc(collection(db, 'workspaces'), {
-        ownerId: u.uid,
-        name: 'My ReqLab Workspace',
-        description: 'Personal API workspace',
-        type: 'personal',
-        isPublic: false,
-        memberEmails: [],
-        createdAt: now,
-        updatedAt: now,
-      });
-      setActiveWorkspaceId(ref.id);
-      return ref.id;
-    } catch (err) {
-      handleFirestoreError(err, OperationType.CREATE, 'workspaces');
-    }
-  };
-
   // --- WORKSPACE ACTIONS ---
   const handleCreateWorkspace = async () => {
     const name = window.prompt('Workspace name (e.g. Payments Team API):');
     if (!name?.trim()) return;
-    const u = await ensureSignedIn();
-    if (!u) return;
     const now = Date.now();
-    try {
-      const ref = await addDoc(collection(db, 'workspaces'), {
-        ownerId: u.uid,
-        name: name.trim().slice(0, 100),
-        description: 'Collaborative API workspace',
-        type: 'team',
-        isPublic: false,
-        memberEmails: [],
-        createdAt: now,
-        updatedAt: now,
-      });
-      setActiveWorkspaceId(ref.id);
-      notify(`Workspace "${name.trim()}" created`);
-    } catch (err) {
-      handleFirestoreError(err, OperationType.CREATE, 'workspaces');
-    }
+    const ws: WorkspaceDoc = {
+      id: makeId('ws'),
+      ownerId: 'local',
+      name: name.trim().slice(0, 100),
+      description: 'Local API workspace',
+      type: 'team',
+      isPublic: false,
+      memberEmails: [],
+      createdAt: now,
+      updatedAt: now,
+    };
+    setWorkspaces((prev) => [...prev, ws]);
+    setActiveWorkspaceId(ws.id);
+    notify(`Workspace "${ws.name}" created`);
   };
 
   // --- COLLECTION ACTIONS ---
-  const persistCollection = async (u: User, col: ApiCollectionDoc, forceCreate = false): Promise<string> => {
-    const wsId = await ensureUserWorkspaceId(u);
+  const upsertCollection = (col: ApiCollectionDoc, forceCreate = false): string => {
     const now = Date.now();
-    const payload = {
-      ownerId: u.uid,
-      workspaceId: col.workspaceId && !col.workspaceId.startsWith('starter-') ? col.workspaceId : wsId,
-      name: col.name.slice(0, 120),
-      description: (col.description || '').slice(0, 1000),
-      version: col.version || '1.0.0',
-      isPublic: Boolean(col.isPublic),
-      itemsJson: JSON.stringify(col.items || []),
-      variablesJson: JSON.stringify(col.variables || []),
-      authJson: JSON.stringify(col.auth || { type: 'none' }),
-      scriptsJson: JSON.stringify(col.scripts || { preRequestScript: '', testScript: '' }),
-      updatedAt: now,
-    };
-
-    try {
-      if (forceCreate || col.id.startsWith('starter-') || !cloudCollections.some((c) => c.id === col.id)) {
-        const ref = await addDoc(collection(db, 'collections'), { ...payload, createdAt: now });
-        return ref.id;
-      }
-      await updateDoc(doc(db, 'collections', col.id), payload);
-      return col.id;
-    } catch (err) {
-      handleFirestoreError(err, OperationType.WRITE, `collections/${col.id}`);
+    if (forceCreate || !collections.some((c) => c.id === col.id)) {
+      const id = col.id && !col.id.startsWith('starter-new') && !col.id.startsWith('starter-import') ? col.id : makeId('col');
+      const created: ApiCollectionDoc = { ...col, id, ownerId: 'local', workspaceId: effectiveWorkspaceId, createdAt: now, updatedAt: now };
+      setCollections((prev) => [...prev, created]);
+      return id;
     }
+    setCollections((prev) => prev.map((c) => (c.id === col.id ? { ...col, updatedAt: now } : c)));
+    return col.id;
   };
 
   const handleCreateCollection = async () => {
     const name = window.prompt('New Collection name:', 'Payments API');
     if (!name?.trim()) return;
-    const u = await ensureSignedIn();
-    if (!u) return;
     const blankReq = createBlankRequest('http');
     const now = Date.now();
-    const newId = await persistCollection(
-      u,
+    const newId = upsertCollection(
       {
-        id: 'starter-new',
-        ownerId: u.uid,
+        id: makeId('col'),
+        ownerId: 'local',
         workspaceId: effectiveWorkspaceId,
         name: name.trim(),
         description: '',
@@ -508,11 +395,9 @@ export default function App() {
   const handleAddRequest = async (colId: string, folderId?: string) => {
     const col = collections.find((c) => c.id === colId);
     if (!col) return;
-    const u = await ensureSignedIn();
-    if (!u) return;
     const req = createBlankRequest('http');
     const nextItems = folderId ? addRequestToFolder(col.items, folderId, req) : [...col.items, req];
-    const savedId = await persistCollection(u, { ...col, items: nextItems });
+    const savedId = upsertCollection({ ...col, items: nextItems });
     openRequestInTab(savedId, req);
     notify('Request added to collection');
   };
@@ -522,53 +407,35 @@ export default function App() {
     if (!folderName?.trim()) return;
     const col = collections.find((c) => c.id === colId);
     if (!col) return;
-    const u = await ensureSignedIn();
-    if (!u) return;
     const nextItems: CollectionNode[] = [
       ...col.items,
-      { id: `fld_${Math.random().toString(36).slice(2, 9)}`, kind: 'folder', name: folderName.trim(), items: [] },
+      { id: makeId('fld'), kind: 'folder', name: folderName.trim(), items: [] },
     ];
-    await persistCollection(u, { ...col, items: nextItems });
+    upsertCollection({ ...col, items: nextItems });
     notify(`Folder "${folderName.trim()}" added`);
   };
 
   const handleDeleteCollection = async (colId: string) => {
-    if (colId.startsWith('starter-')) {
-      notify('Sign in and create your own collections to delete or customize.', 'err');
-      return;
-    }
-    const u = await ensureSignedIn();
-    if (!u) return;
-    try {
-      await deleteDoc(doc(db, 'collections', colId));
-      notify('Collection deleted');
-    } catch (err) {
-      handleFirestoreError(err, OperationType.DELETE, `collections/${colId}`);
-    }
+    setCollections((prev) => prev.filter((c) => c.id !== colId));
+    notify('Collection deleted');
   };
 
   const handleDeleteNode = async (colId: string, nodeId: string) => {
     const col = collections.find((c) => c.id === colId);
     if (!col) return;
-    const u = await ensureSignedIn();
-    if (!u) return;
-    const nextItems = deleteNodeInTree(col.items, nodeId);
-    await persistCollection(u, { ...col, items: nextItems });
+    upsertCollection({ ...col, items: deleteNodeInTree(col.items, nodeId) });
     notify('Item removed');
   };
 
   const handleImportCollection = async (
     parsed: Omit<ApiCollectionDoc, 'id' | 'ownerId' | 'workspaceId' | 'createdAt' | 'updatedAt' | 'isPublic'>
   ) => {
-    const u = await ensureSignedIn();
-    if (!u) return;
     const now = Date.now();
-    await persistCollection(
-      u,
+    upsertCollection(
       {
         ...parsed,
-        id: 'starter-import',
-        ownerId: u.uid,
+        id: makeId('col'),
+        ownerId: 'local',
         workspaceId: effectiveWorkspaceId,
         isPublic: false,
         createdAt: now,
@@ -588,15 +455,21 @@ export default function App() {
       setActiveTabId(existing.tabId);
       return;
     }
-    const tabId = `tab_${Math.random().toString(36).slice(2, 9)}`;
-    setTabs((prev) => [...prev, { tabId, collectionId, request: structuredClone(req), response: null, isDirty: false, isSending: false }]);
+    const tabId = makeId('tab');
+    setTabs((prev) => [
+      ...prev,
+      { tabId, collectionId, request: structuredClone(req), response: null, isDirty: false, isSending: false },
+    ]);
     setActiveTabId(tabId);
   };
 
   const handleNewTab = (protocol: RequestProtocol = 'http') => {
     const req = createBlankRequest(protocol);
-    const tabId = `tab_${Math.random().toString(36).slice(2, 9)}`;
-    setTabs((prev) => [...prev, { tabId, collectionId: collections[0]?.id || null, request: req, response: null, isDirty: true, isSending: false }]);
+    const tabId = makeId('tab');
+    setTabs((prev) => [
+      ...prev,
+      { tabId, collectionId: collections[0]?.id || null, request: req, response: null, isDirty: true, isSending: false },
+    ]);
     setActiveTabId(tabId);
     setActiveSection('collections');
   };
@@ -618,13 +491,14 @@ export default function App() {
   const handleSaveTab = async (tabId: string) => {
     const tab = tabs.find((t) => t.tabId === tabId);
     if (!tab) return;
-    const u = await ensureSignedIn();
-    if (!u) return;
-
     const targetCol = collections.find((c) => c.id === tab.collectionId) || collections[0];
+    if (!targetCol) {
+      notify('Create a collection first before saving a request.', 'err');
+      return;
+    }
     const replaced = replaceNodeInTree(targetCol.items, tab.request);
     const nextItems = replaced.found ? replaced.nodes : [...targetCol.items, tab.request];
-    const savedColId = await persistCollection(u, { ...targetCol, items: nextItems });
+    const savedColId = upsertCollection({ ...targetCol, items: nextItems });
     setTabs((prev) => prev.map((t) => (t.tabId === tabId ? { ...t, collectionId: savedColId, isDirty: false } : t)));
     notify(`Saved "${tab.request.name}"`);
   };
@@ -660,14 +534,7 @@ export default function App() {
         setTabs((prev) =>
           prev.map((t) =>
             t.tabId === tabId
-              ? {
-                  ...t,
-                  isSending: false,
-                  response: {
-                    ...data,
-                    consoleLogs: preResult.consoleLogs,
-                  },
-                }
+              ? { ...t, isSending: false, response: { ...data, consoleLogs: preResult.consoleLogs } }
               : t
           )
         );
@@ -700,19 +567,19 @@ export default function App() {
         )
       );
 
-      // 3. Persist execution history when user is authenticated
-      if (auth.currentUser) {
-        addDoc(collection(db, 'request_history'), {
-          ownerId: auth.currentUser.uid,
-          method: payload.method,
-          url: payload.url.slice(0, 2048),
-          status: Number(data.status || 0),
-          durationMs: Number(data.durationMs || 0),
-          sizeBytes: Number(data.sizeBytes || 0),
-          requestJson: JSON.stringify(req).slice(0, 95000),
-          createdAt: Date.now(),
-        }).catch(() => {});
-      }
+      // 3. Persist execution history locally
+      const entry: HistoryEntryDoc = {
+        id: makeId('hist'),
+        ownerId: 'local',
+        method: payload.method,
+        url: payload.url.slice(0, 2048),
+        status: Number(data.status || 0),
+        durationMs: Number(data.durationMs || 0),
+        sizeBytes: Number(data.sizeBytes || 0),
+        request: structuredClone(req),
+        createdAt: Date.now(),
+      };
+      setHistory((prev) => [entry, ...prev].slice(0, 200));
     } catch (err) {
       setTabs((prev) =>
         prev.map((t) =>
@@ -739,215 +606,162 @@ export default function App() {
 
   // --- ENVIRONMENT ACTIONS ---
   const handleSaveEnvironment = async (env: EnvironmentDoc) => {
-    const u = await ensureSignedIn();
-    if (!u) return;
-    const wsId = await ensureUserWorkspaceId(u);
     const now = Date.now();
-    const payload = {
-      ownerId: u.uid,
-      workspaceId: env.workspaceId && !env.workspaceId.startsWith('starter-') ? env.workspaceId : wsId,
-      name: env.name.slice(0, 100),
-      scope: env.scope,
-      variablesJson: JSON.stringify(env.variables || []),
-      updatedAt: now,
-    };
-    try {
-      if (env.id.startsWith('starter-') || !cloudEnvs.some((e) => e.id === env.id)) {
-        const ref = await addDoc(collection(db, 'environments'), { ...payload, createdAt: now });
-        if (env.scope === 'environment') setActiveEnvId(ref.id);
-      } else {
-        await updateDoc(doc(db, 'environments', env.id), payload);
-      }
-      notify(`Saved environment "${env.name}"`);
-    } catch (err) {
-      handleFirestoreError(err, OperationType.WRITE, `environments/${env.id}`);
+    if (!environments.some((e) => e.id === env.id)) {
+      const created: EnvironmentDoc = {
+        ...env,
+        id: makeId('env'),
+        ownerId: 'local',
+        workspaceId: effectiveWorkspaceId,
+        createdAt: now,
+        updatedAt: now,
+      };
+      setEnvironments((prev) => [...prev, created]);
+      if (created.scope === 'environment') setActiveEnvId(created.id);
+    } else {
+      setEnvironments((prev) => prev.map((e) => (e.id === env.id ? { ...env, updatedAt: now } : e)));
     }
+    notify(`Saved environment "${env.name}"`);
   };
 
   const handleCreateEnvironment = async (name: string) => {
-    const u = await ensureSignedIn();
-    if (!u) return;
-    const wsId = await ensureUserWorkspaceId(u);
     const now = Date.now();
-    try {
-      const ref = await addDoc(collection(db, 'environments'), {
-        ownerId: u.uid,
-        workspaceId: wsId,
-        name: name.slice(0, 100),
-        scope: 'environment',
-        variablesJson: JSON.stringify([{ id: 'v1', key: 'baseUrl', value: origin, enabled: true, secret: false }]),
-        createdAt: now,
-        updatedAt: now,
-      });
-      setActiveEnvId(ref.id);
-      notify(`Created environment "${name}"`);
-    } catch (err) {
-      handleFirestoreError(err, OperationType.CREATE, 'environments');
-    }
+    const created: EnvironmentDoc = {
+      id: makeId('env'),
+      ownerId: 'local',
+      workspaceId: effectiveWorkspaceId,
+      name: name.slice(0, 100),
+      scope: 'environment',
+      variables: [{ id: 'v1', key: 'baseUrl', value: origin, enabled: true, secret: false }],
+      createdAt: now,
+      updatedAt: now,
+    };
+    setEnvironments((prev) => [...prev, created]);
+    setActiveEnvId(created.id);
+    notify(`Created environment "${name}"`);
   };
 
   const handleDeleteEnvironment = async (id: string) => {
-    if (id.startsWith('starter-')) return;
-    const u = await ensureSignedIn();
-    if (!u) return;
-    try {
-      await deleteDoc(doc(db, 'environments', id));
-      notify('Environment deleted');
-    } catch (err) {
-      handleFirestoreError(err, OperationType.DELETE, `environments/${id}`);
-    }
+    setEnvironments((prev) => prev.filter((e) => e.id !== id));
+    notify('Environment deleted');
   };
 
   // --- MOCK SERVER ACTIONS ---
   const handleSaveMock = async (mock: MockServerDoc) => {
-    const u = await ensureSignedIn();
-    if (!u) return;
-    const wsId = await ensureUserWorkspaceId(u);
     const now = Date.now();
     const safeSlug = (mock.slug || 'mock-api')
       .toLowerCase()
       .replace(/[^a-z0-9-]/g, '-')
       .replace(/^-+/, 'm-')
       .slice(0, 64);
-    const isExisting = !mock.id.startsWith('starter-') && cloudMocks.some((m) => m.id === mock.id);
-    const payload = {
-      ownerId: u.uid,
-      workspaceId: mock.workspaceId && !mock.workspaceId.startsWith('starter-') ? mock.workspaceId : wsId,
-      name: mock.name.slice(0, 100),
-      slug: isExisting ? mock.id : safeSlug,
-      description: (mock.description || '').slice(0, 500),
-      isActive: Boolean(mock.isActive),
-      isPublic: Boolean(mock.isPublic),
-      routesJson: JSON.stringify(mock.routes || []),
+
+    const updated: MockServerDoc = {
+      ...mock,
+      ownerId: 'local',
+      workspaceId: effectiveWorkspaceId,
+      slug: safeSlug,
       updatedAt: now,
     };
-    try {
-      if (!isExisting) {
-        // Key document ID by unique slug so no other user can claim the same /mock/:slug endpoint
-        await setDoc(doc(db, 'mock_servers', safeSlug), { ...payload, hitCount: 0, createdAt: now });
-      } else {
-        await updateDoc(doc(db, 'mock_servers', mock.id), payload);
-      }
-      notify(`Mock Server live at /mock/${payload.slug}`);
-    } catch (err) {
-      handleFirestoreError(err, OperationType.WRITE, `mock_servers/${payload.slug}`);
-    }
+
+    setMocks((prev) =>
+      prev.some((m) => m.id === mock.id)
+        ? prev.map((m) => (m.id === mock.id ? updated : m))
+        : [...prev, { ...updated, id: safeSlug, createdAt: now }]
+    );
+    notify(`Mock Server live at /mock/${safeSlug}`);
   };
 
   const handleCreateMock = async () => {
-    const u = await ensureSignedIn();
-    if (!u) return;
-    const wsId = await ensureUserWorkspaceId(u);
     const slug = `api-${Math.random().toString(36).slice(2, 8)}`;
     const now = Date.now();
-    try {
-      await setDoc(doc(db, 'mock_servers', slug), {
-        ownerId: u.uid,
-        workspaceId: wsId,
-        name: `Mock Server (${slug})`,
-        slug,
-        description: 'Hosted live mock server',
-        isActive: true,
-        isPublic: true,
-        routesJson: JSON.stringify([
-          {
-            id: 'r1',
-            method: 'GET',
-            path: '/hello',
-            status: 200,
-            delayMs: 50,
-            headers: [],
-            body: JSON.stringify({ message: 'Hello from ReqLab Live Mock Server!', slug }, null, 2),
-            enabled: true,
-          },
-        ]),
-        hitCount: 0,
-        createdAt: now,
-        updatedAt: now,
-      });
-      notify(`Created live mock server /mock/${slug}`);
-    } catch (err) {
-      handleFirestoreError(err, OperationType.CREATE, `mock_servers/${slug}`);
-    }
+    const created: MockServerDoc = {
+      id: slug,
+      ownerId: 'local',
+      workspaceId: effectiveWorkspaceId,
+      name: `Mock Server (${slug})`,
+      slug,
+      description: 'Local live mock server',
+      isActive: true,
+      isPublic: true,
+      routes: [
+        {
+          id: 'r1',
+          method: 'GET',
+          path: '/hello',
+          status: 200,
+          delayMs: 50,
+          headers: [],
+          body: JSON.stringify({ message: 'Hello from ReqLab Live Mock Server!', slug }, null, 2),
+          enabled: true,
+        },
+      ],
+      hitCount: 0,
+      createdAt: now,
+      updatedAt: now,
+    };
+    setMocks((prev) => [...prev, created]);
+    notify(`Created live mock server /mock/${slug}`);
   };
 
   const handleDeleteMock = async (id: string) => {
-    if (id.startsWith('starter-')) return;
-    const u = await ensureSignedIn();
-    if (!u) return;
-    try {
-      await deleteDoc(doc(db, 'mock_servers', id));
-      notify('Mock server deleted');
-    } catch (err) {
-      handleFirestoreError(err, OperationType.DELETE, `mock_servers/${id}`);
-    }
+    setMocks((prev) => prev.filter((m) => m.id !== id));
+    notify('Mock server deleted');
   };
 
   // --- MONITOR ACTIONS ---
   const handleCreateMonitor = async (
     mon: Omit<MonitorDoc, 'id' | 'ownerId' | 'workspaceId' | 'createdAt' | 'updatedAt'>
   ) => {
-    const u = await ensureSignedIn();
-    if (!u) return;
-    const wsId = await ensureUserWorkspaceId(u);
-
-    // Ensure linked collection is saved in cloud first if it's a starter template
-    let targetColId = mon.collectionId;
-    if (targetColId.startsWith('starter-')) {
-      const col = collections.find((c) => c.id === targetColId) || collections[0];
-      targetColId = await persistCollection(u, col, true);
-    }
-
     const now = Date.now();
-    try {
-      await addDoc(collection(db, 'monitors'), {
-        ...mon,
-        collectionId: targetColId,
-        environmentId: mon.environmentId.startsWith('starter-') ? '' : mon.environmentId,
-        ownerId: u.uid,
-        workspaceId: wsId,
-        createdAt: now,
-        updatedAt: now,
-      });
-      notify(`Monitor "${mon.name}" created`);
-    } catch (err) {
-      handleFirestoreError(err, OperationType.CREATE, 'monitors');
-    }
+    const created: MonitorDoc = {
+      ...mon,
+      id: makeId('mon'),
+      ownerId: 'local',
+      workspaceId: effectiveWorkspaceId,
+      createdAt: now,
+      updatedAt: now,
+    };
+    setMonitors((prev) => [...prev, created]);
+    notify(`Monitor "${mon.name}" created`);
   };
 
   const handleDeleteMonitor = async (id: string) => {
-    if (id.startsWith('starter-')) return;
-    const u = await ensureSignedIn();
-    if (!u) return;
-    try {
-      await deleteDoc(doc(db, 'monitors', id));
-      notify('Monitor deleted');
-    } catch (err) {
-      handleFirestoreError(err, OperationType.DELETE, `monitors/${id}`);
-    }
+    setMonitors((prev) => prev.filter((m) => m.id !== id));
+    notify('Monitor deleted');
   };
 
   const handleRunMonitorNow = async (monitorId: string) => {
-    const u = await ensureSignedIn();
-    if (!u) return;
-    if (monitorId.startsWith('starter-')) {
-      notify('Create a saved monitor first to trigger server-side runs.', 'err');
-      return;
-    }
+    const monitor = monitors.find((m) => m.id === monitorId);
+    if (!monitor) return;
     setRunningMonitorId(monitorId);
     try {
-      const token = await u.getIdToken();
+      const col = collections.find((c) => c.id === monitor.collectionId);
+      const envDoc = environments.find((e) => e.id === monitor.environmentId);
       const res = await fetch('/api/monitors/run', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ monitorId }),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ monitorId, collection: col, environment: envDoc }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Monitor run failed');
-      notify(`Monitor run ${data.status.toUpperCase()}: ${data.passedTests} passed, ${data.failedTests} failed (${data.avgLatencyMs}ms)`);
+
+      const newRun: MonitorRunDoc = {
+        id: data.id,
+        ownerId: 'local',
+        monitorId,
+        status: data.status,
+        totalRequests: data.totalRequests,
+        passedTests: data.passedTests,
+        failedTests: data.failedTests,
+        avgLatencyMs: data.avgLatencyMs,
+        results: data.results || [],
+        executedAt: data.executedAt,
+      };
+      setMonitorRuns((prev) => [newRun, ...prev].slice(0, 200));
+      if (data.monitorPatch) {
+        setMonitors((prev) => prev.map((m) => (m.id === monitorId ? { ...m, ...data.monitorPatch } : m)));
+      }
+      notify(`Monitor run ${String(data.status).toUpperCase()}: ${data.passedTests} passed, ${data.failedTests} failed (${data.avgLatencyMs}ms)`);
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Monitor run failed', 'err');
     } finally {
@@ -962,47 +776,36 @@ export default function App() {
     branch: string,
     changelog: string
   ) => {
-    const u = await ensureSignedIn();
-    if (!u) return;
     const nextVer = bumpSemver(col.version, releaseType);
-    const savedColId = await persistCollection(u, { ...col, version: nextVer });
+    const savedColId = upsertCollection({ ...col, version: nextVer });
     const flatCount = flattenCollectionItems(col.items).length;
-    try {
-      await addDoc(collection(db, 'collection_versions'), {
-        ownerId: u.uid,
-        collectionId: savedColId,
-        versionTag: `v${nextVer}`,
-        branch: branch.slice(0, 64),
-        changelog: changelog.slice(0, 2000),
-        snapshotJson: JSON.stringify(col.items),
-        itemCount: flatCount,
-        createdAt: Date.now(),
-      });
-      notify(`Published snapshot v${nextVer} on ${branch}`);
-    } catch (err) {
-      handleFirestoreError(err, OperationType.CREATE, 'collection_versions');
-    }
+    const snap: CollectionVersionDoc = {
+      id: makeId('ver'),
+      ownerId: 'local',
+      collectionId: savedColId,
+      versionTag: `v${nextVer}`,
+      branch: branch.slice(0, 64),
+      changelog: changelog.slice(0, 2000),
+      snapshot: structuredClone(col.items),
+      itemCount: flatCount,
+      createdAt: Date.now(),
+    };
+    setVersions((prev) => [snap, ...prev]);
+    notify(`Published snapshot v${nextVer} on ${branch}`);
   };
 
   const handleRollbackVersion = async (col: ApiCollectionDoc, ver: CollectionVersionDoc) => {
-    const u = await ensureSignedIn();
-    if (!u) return;
-    await persistCollection(u, { ...col, items: ver.snapshot, version: ver.versionTag.replace(/^v/, '') });
+    upsertCollection({ ...col, items: structuredClone(ver.snapshot), version: ver.versionTag.replace(/^v/, '') });
     notify(`Restored "${col.name}" to ${ver.versionTag}`);
   };
 
   const handleClearHistory = async () => {
-    if (!auth.currentUser) return;
-    for (const h of cloudHistory.slice(0, 25)) {
-      await deleteDoc(doc(db, 'request_history', h.id)).catch(() => {});
-    }
+    setHistory([]);
     notify('History cleared');
   };
 
   const handleToggleDocsPublic = async (col: ApiCollectionDoc) => {
-    const u = await ensureSignedIn();
-    if (!u) return;
-    await persistCollection(u, { ...col, isPublic: !col.isPublic });
+    upsertCollection({ ...col, isPublic: !col.isPublic });
     notify(!col.isPublic ? 'Collection documentation marked Public' : 'Collection documentation set to Private');
   };
 
@@ -1014,6 +817,26 @@ export default function App() {
     a.download = `${col.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.postman_collection.json`;
     a.click();
     notify(`Exported "${col.name}" (Postman v2.1 JSON)`);
+  };
+
+  const handleExportBackup = () => {
+    const backup = {
+      exportedAt: new Date().toISOString(),
+      app: 'ReqLab',
+      version: '1.3.0',
+      workspaces,
+      collections,
+      collection_versions: versions,
+      environments,
+      mock_servers: mocks,
+      monitors,
+    };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `reqlab-workspace-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    notify('Exported full local workspace backup (.json)');
   };
 
   return (
@@ -1029,7 +852,7 @@ export default function App() {
             />
             <span className="text-sm font-bold tracking-tight text-white">ReqLab</span>
             <span className="hidden sm:inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-300">
-              <GitBranch className="w-2.5 h-2.5" /> v1.2.0 OSS
+              <GitBranch className="w-2.5 h-2.5" /> v1.3.0 OSS
             </span>
           </div>
 
@@ -1111,57 +934,24 @@ export default function App() {
           <button
             type="button"
             onClick={() => setImportOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--rl-border-strong)] bg-slate-800/80 px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700 transition"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--rl-border-strong)] bg-slate-800/80 px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700 transition cursor-pointer"
           >
             <Upload className="w-3.5 h-3.5 text-[var(--rl-accent)]" />
             <span className="hidden sm:inline">Import</span>
           </button>
 
-          {authReady && !user ? (
-            <button
-              type="button"
-              onClick={() => ensureSignedIn()}
-              className="inline-flex items-center gap-1.5 rounded-md bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 hover:bg-slate-100 transition cursor-pointer"
-            >
-              <LogIn className="w-3.5 h-3.5" /> Sign in with Google
-            </button>
-          ) : user ? (
-            <div className="flex items-center gap-2 rounded-md border border-[var(--rl-border)] bg-[var(--rl-bg-panel)] pl-2 pr-1.5 py-1">
-              {user.photoURL ? (
-                <img src={user.photoURL} alt={user.displayName || 'User'} className="h-5 w-5 rounded-full" />
-              ) : (
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--rl-accent)] text-[10px] font-bold">
-                  {(user.email || 'U')[0].toUpperCase()}
-                </span>
-              )}
-              <span className="hidden lg:inline text-xs text-slate-300 max-w-[140px] truncate">{user.email}</span>
-              <button
-                type="button"
-                onClick={() => signOutUser()}
-                className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-rose-400"
-                title="Sign out"
-              >
-                <LogOut className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          ) : null}
+          <button
+            type="button"
+            onClick={handleExportBackup}
+            title={`Local-first storage active (${storagePathHint}) — click to export JSON backup`}
+            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--rl-border)] bg-[var(--rl-bg-panel)] px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:border-[var(--rl-accent)]/50 transition cursor-pointer"
+          >
+            <HardDrive className="w-3.5 h-3.5 text-[var(--rl-accent)]" />
+            <span className="hidden lg:inline">{storageLabel === 'disk' ? 'Local Disk' : 'Local Mode'}</span>
+            <Download className="w-3 h-3 text-slate-400" />
+          </button>
         </div>
       </header>
-
-      {/* Embedded Preview Sign-In Fallback Banner */}
-      {needsStandaloneSignIn && (
-        <div className="flex items-center justify-between bg-amber-500/15 border-b border-amber-500/30 px-4 py-2 text-xs text-amber-200">
-          <span>Google Sign-In popup cannot run inside an embedded preview frame.</span>
-          <a
-            href={getStandaloneUrl()}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 rounded bg-amber-500 px-3 py-1 font-semibold text-slate-950 hover:bg-amber-400"
-          >
-            <ExternalLink className="w-3.5 h-3.5" /> Open in Browser to Sign In
-          </a>
-        </div>
-      )}
 
       {/* Main Studio Body */}
       <div className="flex flex-1 overflow-hidden">
@@ -1235,7 +1025,7 @@ export default function App() {
         {activeSection === 'monitors' && (
           <MonitorsView
             monitors={monitors}
-            monitorRuns={cloudMonitorRuns}
+            monitorRuns={monitorRuns}
             collections={collections}
             environments={environments}
             onCreateMonitor={handleCreateMonitor}
@@ -1295,14 +1085,3 @@ export default function App() {
     </div>
   );
 }
-
-function safeJsonParse<T>(str: string, fallback: T): T {
-  try {
-    return JSON.parse(str) as T;
-  } catch {
-    return fallback;
-  }
-}
-
-// Keep unused setDoc imported only if needed
-void setDoc;

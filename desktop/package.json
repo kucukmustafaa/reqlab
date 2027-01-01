@@ -1,6 +1,6 @@
 {
   "name": "reqlab-desktop",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "description": "ReqLab Desktop \u2014 Cross-platform Electron API Studio (macOS, Windows, Linux) with built-in CORS-free local engine",
   "license": "MIT",
   "main": "main.cjs",
@@ -34,7 +34,6 @@
       "icon.png",
       "../server.js",
       "../package.json",
-      "../firebase-applet-config.example.json",
       "../shared/**/*",
       "../dist/**/*",
       "../node_modules/**/*"

@@ -279,13 +279,27 @@ async function main() {
   const cmd = args._[0];
 
   if (!cmd || cmd === 'help' || args.h || args.help) {
-    console.log(`ReqLab CLI v${pkg.version} — Open-Source API Runner & Pipeline Tool\n
+    console.log(`ReqLab CLI v${pkg.version} — Open-Source API Studio, Runner & Pipeline Tool\n
 Commands:
+  reqlab start [--port 8080] [--host 127.0.0.1] [--data-dir ~/.reqlab]   Launch local ReqLab Web Studio
   reqlab run <collection.json> [-e env.json] [-d data.json|csv] [--iteration-count N] [--delay-request ms] [--reporters cli,json,junit] [--bail]
   reqlab validate <collection.json>
   reqlab convert --from openapi|postman --to postman|openapi -i <input> -o <output>
   reqlab version`);
     process.exit(0);
+  }
+
+  if (cmd === 'start' || cmd === 'ui') {
+    const port = Number(args.port || args.p || process.env.PORT) || 8080;
+    const host = String(args.host || process.env.HOST || '127.0.0.1');
+    const dataDir = args['data-dir'] || process.env.REQLAB_DATA_DIR || undefined;
+    const { createApp } = await import('../server.js');
+    const app = createApp({ dataDir });
+    app.listen(port, host, () => {
+      console.log(`ReqLab v${pkg.version} running at http://${host === '0.0.0.0' ? 'localhost' : host}:${port}`);
+      console.log(`Local workspace storage: ${dataDir || '~/.reqlab'}`);
+    });
+    return;
   }
 
   if (cmd === 'version' || args.v) {

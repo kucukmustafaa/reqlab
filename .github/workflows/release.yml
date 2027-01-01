@@ -37,9 +37,6 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Prepare example config for CI build
-        run: '[ -f firebase-applet-config.json ] || cp firebase-applet-config.example.json firebase-applet-config.json'
-
       - name: Verify Typecheck, Unit, E2E, Chaos Tests & Build
         run: |
           npm run typecheck

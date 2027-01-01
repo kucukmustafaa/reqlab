@@ -28,9 +28,6 @@ jobs:
       - name: Upgrade npm for Trusted Publishing (OIDC) & provenance support
         run: npm install -g npm@latest
 
-      - name: Prepare example config for web bundle
-        run: '[ -f firebase-applet-config.json ] || cp firebase-applet-config.example.json firebase-applet-config.json'
-
       - name: Install, test & build package
         run: |
           npm install
