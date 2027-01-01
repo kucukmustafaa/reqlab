@@ -1,6 +1,9 @@
 name: Publish ReqLab CLI to npm
 
 on:
+  push:
+    tags:
+      - 'v*.*.*'
   release:
     types: [published]
   workflow_dispatch:
@@ -17,11 +20,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 22 with npm registry
+      - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-          registry-url: 'https://registry.npmjs.org'
 
       - name: Upgrade npm for Trusted Publishing (OIDC) & provenance support
         run: npm install -g npm@latest
@@ -41,8 +43,6 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           if [ -n "${NODE_AUTH_TOKEN:-}" ]; then
-            npm publish --provenance --access public
-          else
-            # Uses npm Trusted Publishing (GitHub Actions OIDC) when configured on npmjs.com/package/reqlab/access
-            npm publish --provenance --access public
+            echo "//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}" > ~/.npmrc
           fi
+          npm publish --provenance --access public

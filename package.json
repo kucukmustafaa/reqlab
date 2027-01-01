@@ -12,7 +12,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/kucukmustafaa/reqlab.git"
+    "url": "git+https://github.com/kucukmustafaa/reqlab.git"
   },
   "keywords": [
     "postman-alternative",
@@ -37,7 +37,7 @@
     "chaos-testing"
   ],
   "bin": {
-    "reqlab": "./bin/reqlab.js"
+    "reqlab": "bin/reqlab.js"
   },
   "scripts": {
     "start": "node server.js",
