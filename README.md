@@ -12,10 +12,10 @@
 
 **Veridian** is a 100% open-source, self-hostable API studio, mock server, contract monitor, semantic versioning platform, and headless CI/CD test runner — designed with an observability-grade obsidian & emerald interface and **every Pro feature included for free**.
 
-## Live Demo
+## Built-In Interactive Demo Endpoints
 
-- **Hosted Live App:** https://veridian-1085399820614.europe-west2.run.app
-- **Interactive Built-in Demo Endpoints:** `/api/health`, `/api/demo/items`, `/api/demo/auth-check`, `/api/demo/graphql`, `/api/demo/sse`
+When running Veridian locally (`npm start`) or on your own server, built-in demo endpoints are immediately available for testing:
+`/api/health`, `/api/demo/items`, `/api/demo/auth-check`, `/api/demo/graphql`, `/api/demo/sse`.
 
 ## Screenshots
 
