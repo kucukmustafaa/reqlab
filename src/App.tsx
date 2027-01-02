@@ -857,10 +857,19 @@ export default function App() {
     notify('Exported full local workspace backup (.json)');
   };
 
+  const isMacDesktop =
+    typeof window !== 'undefined' &&
+    Boolean((window as unknown as { reqlabDesktop?: { isDesktop?: boolean; platform?: string } }).reqlabDesktop?.isDesktop) &&
+    (window as unknown as { reqlabDesktop?: { platform?: string } }).reqlabDesktop?.platform === 'darwin';
+
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-[var(--rl-bg-canvas)] text-slate-100">
-      {/* Top Studio Header */}
-      <header className="flex h-12 shrink-0 items-center justify-between border-b border-[var(--rl-border)] bg-[var(--rl-bg-deep)] px-3 gap-3">
+      {/* Top Studio Header (Draggable Window Bar on Electron Desktop) */}
+      <header
+        className={`desktop-drag-region relative z-20 flex h-12 shrink-0 items-center justify-between border-b border-[var(--rl-border)] bg-[var(--rl-bg-deep)] pr-3 gap-3 ${
+          isMacDesktop ? 'pl-[84px]' : 'pl-3'
+        }`}
+      >
         <div className="flex items-center gap-3 min-w-0">
           <div className="flex items-center gap-2 shrink-0">
             <img
@@ -875,7 +884,7 @@ export default function App() {
           </div>
 
           {/* Workspace Switcher */}
-          <div className="hidden md:flex items-center gap-1 rounded-md border border-[var(--rl-border)] bg-[var(--rl-bg-panel)] px-2 py-1">
+          <div className="desktop-no-drag hidden md:flex items-center gap-1 rounded-md border border-[var(--rl-border)] bg-[var(--rl-bg-panel)] px-2 py-1">
             <Briefcase className="w-3.5 h-3.5 text-slate-400" />
             <select
               value={effectiveWorkspaceId}
@@ -899,7 +908,7 @@ export default function App() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="desktop-no-drag flex items-center gap-2">
           {/* Live Theme Switcher */}
           <div
             className="hidden sm:flex items-center gap-1 rounded-md border border-[var(--rl-border)] bg-[var(--rl-bg-panel)] px-1.5 py-1"

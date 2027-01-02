@@ -144,3 +144,16 @@ html[data-theme="daylight"] .placeholder-slate-600::placeholder {
 html[data-theme="daylight"] [class*="bg-[var(--rl-accent)]"] {
   color: var(--rl-accent-fg);
 }
+
+/* Electron macOS/Desktop draggable window titlebar */
+.desktop-drag-region {
+  -webkit-app-region: drag;
+  user-select: none;
+}
+.desktop-no-drag,
+.desktop-drag-region button,
+.desktop-drag-region select,
+.desktop-drag-region input,
+.desktop-drag-region a {
+  -webkit-app-region: no-drag;
+}
