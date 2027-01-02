@@ -39,6 +39,59 @@ test('Desktop: Electron main & preload scripts pass Node syntax check and enforc
   assert.match(mainSrc, /sandbox:\s*true/);
   assert.match(mainSrc, /ALLOW_EXTERNAL_PROXY\s*=\s*'true'/);
   assert.match(mainSrc, /process\.resourcesPath/);
+  assert.match(mainSrc, /127\.0\.0\.1/);
+  assert.match(mainSrc, /trafficLightPosition:\s*\{\s*x:\s*\d+,\s*y:\s*\d+\s*\}/);
+
+  const preloadSrc = fs.readFileSync(preloadPath, 'utf8');
+  assert.match(preloadSrc, /exposeInMainWorld\(\s*'reqlabDesktop'/);
+  assert.match(preloadSrc, /platform:\s*process\.platform/);
+});
+
+test('Desktop: App icon & brand assets are valid high-resolution PNG, SVG, and JPEG files', () => {
+  const iconBuf = fs.readFileSync(path.join(desktopDir, 'icon.png'));
+  const pngSig = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  assert.ok(iconBuf.subarray(0, 8).equals(pngSig), 'desktop/icon.png must have a valid PNG signature');
+  const width = iconBuf.readUInt32BE(16);
+  const height = iconBuf.readUInt32BE(20);
+  assert.equal(width, height, 'desktop/icon.png must be square');
+  assert.ok(width >= 512, `desktop/icon.png must be at least 512x512, got ${width}x${height}`);
+
+  const svgSrc = fs.readFileSync(path.resolve(process.cwd(), 'public/favicon.svg'), 'utf8');
+  assert.match(svgSrc, /<svg[\s>]/);
+  assert.match(svgSrc, /<\/svg>/);
+
+  for (const relPath of ['public/reqlab-logo.jpg', 'docs/assets/reqlab-logo.jpg']) {
+    const jpgBuf = fs.readFileSync(path.resolve(process.cwd(), relPath));
+    assert.equal(jpgBuf[0], 0xff, `${relPath} must start with JPEG SOI marker`);
+    assert.equal(jpgBuf[1], 0xd8, `${relPath} must start with JPEG SOI marker`);
+    assert.ok(jpgBuf.length > 1000, `${relPath} must be a non-empty JPEG`);
+  }
+});
+
+test('Desktop: Draggable titlebar, macOS traffic light clearance, and all 4 studio themes are wired properly', () => {
+  const cssSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
+  assert.match(cssSrc, /\.desktop-drag-region\s*\{[\s\S]*?-webkit-app-region:\s*drag;/);
+  assert.match(cssSrc, /\.desktop-no-drag[\s\S]*?-webkit-app-region:\s*no-drag;/);
+
+  for (const theme of ['emerald', 'ember', 'indigo', 'daylight']) {
+    assert.match(cssSrc, new RegExp(`data-theme="${theme}"`), `src/index.css must define ${theme} theme`);
+  }
+
+  // Ensure Daylight Lab contrast overrides remain unlayered (not inside @layer base)
+  const layerBaseIdx = cssSrc.indexOf('@layer base');
+  const daylightOverrideIdx = cssSrc.indexOf('html[data-theme="daylight"] .text-white');
+  assert.ok(daylightOverrideIdx > 0, 'Daylight Lab contrast overrides must exist');
+  if (layerBaseIdx !== -1) {
+    assert.ok(daylightOverrideIdx > layerBaseIdx, 'Daylight Lab contrast overrides must be outside @layer base');
+  }
+
+  const appSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/App.tsx'), 'utf8');
+  assert.match(appSrc, /isMacDesktop/);
+  assert.match(appSrc, /reqlabDesktop\?\.platform\s*===\s*'darwin'/);
+  assert.match(appSrc, /desktop-drag-region/);
+  assert.match(appSrc, /desktop-no-drag/);
+  assert.match(appSrc, /pl-\[84px\]/);
+  assert.match(appSrc, /id:\s*'daylight'/);
 });
 
 test('Desktop: Embedded Express server boots cleanly with full local proxy enabled', async () => {

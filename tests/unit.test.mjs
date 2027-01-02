@@ -202,3 +202,65 @@ test('Unit: Multi-language codegen, CI pipeline generator & Markdown docs', () =
   assert.match(md, /# Orders API/);
   assert.match(md, /List Orders/);
 });
+
+test('Unit: prepareRequestPayload auto-normalizes bare domains and local host:port URLs while preserving schemes', () => {
+  assert.equal(
+    prepareRequestPayload({ method: 'GET', url: 'api.github.com/users/octocat' }).url,
+    'https://api.github.com/users/octocat'
+  );
+  assert.equal(
+    prepareRequestPayload({ method: 'GET', url: 'localhost:3000/health' }).url,
+    'http://localhost:3000/health'
+  );
+  assert.equal(
+    prepareRequestPayload({ method: 'GET', url: '127.0.0.1:8080/items' }).url,
+    'http://127.0.0.1:8080/items'
+  );
+  assert.equal(
+    prepareRequestPayload({ method: 'GET', url: '/api/demo/items' }).url,
+    '/api/demo/items'
+  );
+  assert.equal(
+    prepareRequestPayload({ method: 'GET', url: 'javascript:alert(1)' }).url,
+    'javascript:alert(1)'
+  );
+});
+
+test('Unit: localStore persists workspace state atomically on disk across restarts', async () => {
+  const fs = await import('node:fs');
+  const os = await import('node:os');
+  const path = await import('node:path');
+  const { createLocalStore } = await import('../shared/localStore.mjs');
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'reqlab-store-unit-'));
+  try {
+    const store1 = createLocalStore({ dataDir: tmpDir });
+    assert.equal(store1.inMemoryOnly, false);
+    assert.equal(store1.loadState(), null);
+
+    store1.saveState({
+      workspaces: [{ id: 'ws-1', name: 'Local Studio' }],
+      mock_servers: [{ id: 'm-1', slug: 'orders', hitCount: 0, routes: [] }],
+      monitors: [{ id: 'mon-1', name: 'Uptime', lastStatus: 'pending' }],
+    });
+    store1.incrementMockHit('orders');
+    store1.appendMonitorRun(
+      { id: 'run-1', monitorId: 'mon-1', status: 'passed' },
+      { lastStatus: 'passed', lastPassRate: 100 }
+    );
+
+    // No leftover atomic temp files should exist
+    const files = fs.readdirSync(tmpDir);
+    assert.deepEqual(files, ['workspace-state.json']);
+
+    // Re-open with a fresh store instance simulating an app restart
+    const store2 = createLocalStore({ dataDir: tmpDir });
+    const reloaded = store2.loadState();
+    assert.equal(reloaded.workspaces[0].name, 'Local Studio');
+    assert.equal(store2.getMockBySlug('orders').hitCount, 1);
+    assert.equal(store2.getMonitor('mon-1').lastStatus, 'passed');
+    assert.equal(reloaded.monitor_runs.length, 1);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
